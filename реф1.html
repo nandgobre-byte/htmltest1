@@ -426,6 +426,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let W = 0, H = 0, flakes = [], farTrees = [], nearTrees = [], stars = [];
   let lightning = 0;
   let meteor = null, nextMeteorAt = 9;
+  let mouseNX = 0, mouseNY = 0, parX = 0, parY = 0;
   function buildForest() {
     farTrees = []; nearTrees = [];
     const baseFar = H * 0.72;
@@ -437,26 +438,27 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       nearTrees.push({ x: x + (Math.random() - 0.5) * 20, h: 82 + Math.random() * 115, w: 30 + Math.random() * 28, base: baseNear + (Math.random() - 0.5) * 16 });
     }
   }
-  function drawPine(tree, color, snowcap) {
+  function drawPine(tree, color, snowcap, ox = 0, oy = 0) {
     const tiers = 4;
+    const tx = tree.x + ox, tbase = tree.base + oy;
     ctx.fillStyle = color;
     for (let i = 0; i < tiers; i++) {
       const t = i / tiers;
-      const tierY = tree.base - tree.h * (1 - t * 0.72);
+      const tierY = tbase - tree.h * (1 - t * 0.72);
       const tierH = tree.h * (0.36 + t * 0.14);
       const tierW = tree.w * (0.42 + t * 0.68);
       ctx.beginPath();
-      ctx.moveTo(tree.x, tierY - tierH);
-      ctx.lineTo(tree.x + tierW * 0.5, tierY);
-      ctx.lineTo(tree.x - tierW * 0.5, tierY);
+      ctx.moveTo(tx, tierY - tierH);
+      ctx.lineTo(tx + tierW * 0.5, tierY);
+      ctx.lineTo(tx - tierW * 0.5, tierY);
       ctx.closePath();
       ctx.fill();
       if (snowcap && i === 0) {
         ctx.fillStyle = 'rgba(208,224,232,.10)';
         ctx.beginPath();
-        ctx.moveTo(tree.x, tierY - tierH);
-        ctx.lineTo(tree.x + tierW * 0.22, tierY - tierH * 0.55);
-        ctx.lineTo(tree.x - tierW * 0.22, tierY - tierH * 0.55);
+        ctx.moveTo(tx, tierY - tierH);
+        ctx.lineTo(tx + tierW * 0.22, tierY - tierH * 0.55);
+        ctx.lineTo(tx - tierW * 0.22, tierY - tierH * 0.55);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = color;
@@ -486,6 +488,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   buildStars();
   resize();
   window.addEventListener('resize', resize);
+  window.addEventListener('mousemove', e => {
+    mouseNX = (e.clientX / Math.max(1, W)) * 2 - 1;
+    mouseNY = (e.clientY / Math.max(1, H)) * 2 - 1;
+  });
 
   /* ---------- noise texture ---------- */
   const noiseTex = document.createElement('canvas');
@@ -523,6 +529,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   function drawWorld(s, dt, beatEnv) {
+    parX += (mouseNX - parX) * 0.06;
+    parY += (mouseNY - parY) * 0.06;
     /* небо */
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#0a1013'); sky.addColorStop(0.55, '#141f24');
@@ -533,11 +541,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     for (const st of stars) {
       const a = 0.25 + 0.65 * Math.abs(Math.sin(s * st.sp + st.ph));
       ctx.fillStyle = `rgba(215,232,240,${a * 0.55})`;
-      ctx.beginPath(); ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(st.x * W + parX * 3, st.y * H + parY * 2, st.r, 0, Math.PI * 2); ctx.fill();
     }
 
     /* луна */
-    const mx = W * 0.76, my = H * 0.16;
+    const mx = W * 0.76 + parX * 5, my = H * 0.16 + parY * 4;
     const glow = ctx.createRadialGradient(mx, my, 0, mx, my, H * 0.30);
     glow.addColorStop(0, 'rgba(195,218,228,.13)');
     glow.addColorStop(0.4, 'rgba(195,218,228,.05)');
@@ -579,7 +587,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
 
     /* дальний лес */
-    for (const t of farTrees) drawPine(t, '#111a1e', false);
+    for (const t of farTrees) drawPine(t, '#111a1e', false, parX * 8, parY * 4);
     fogBand(s, H * 0.60, H * 0.14, 0.05, 0);
 
     /* земля */
@@ -591,7 +599,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     ctx.fillStyle = patch; ctx.fillRect(0, H * 0.72, W, H * 0.28);
 
     /* ближний лес */
-    for (const t of nearTrees) drawPine(t, '#080d10', true);
+    for (const t of nearTrees) drawPine(t, '#080d10', true, parX * 18, parY * 8);
     fogBand(s, H * 0.72, H * 0.12, 0.07, 2);
 
     /* снег: два слоя с ветром */
@@ -601,7 +609,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
       if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
       ctx.fillStyle = f.back ? 'rgba(205,220,228,.38)' : 'rgba(228,240,246,.78)';
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(f.x + parX * 12 * (f.back ? 0.5 : 1), f.y + parY * 6, f.r, 0, Math.PI * 2); ctx.fill();
     }
 
     /* красная пульсация мира в такт ударам */
