@@ -26,13 +26,13 @@ html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#0507
   background:repeating-linear-gradient(0deg,
     rgba(0,0,0,.26) 0px, rgba(0,0,0,.26) 1px,
     transparent 1px, transparent 3px);
-  animation:scanShift 9s linear infinite;
+  animation:scanShift 6s linear infinite;
 }
 @keyframes scanShift { to { transform:translateY(3px); } }
 #crt::after {
   content:''; position:absolute; left:0; right:0; height:22%; top:-26%;
   background:linear-gradient(180deg, transparent, rgba(190,220,230,.05), transparent);
-  animation:roll 7.5s linear infinite;
+  animation:roll 5.5s linear infinite;
 }
 @keyframes roll { to { top:126%; } }
 #flicker { position:absolute; inset:0; z-index:8; pointer-events:none; background:#b8c4c8; opacity:.02; animation:flick 4.2s steps(1) infinite; }
@@ -260,6 +260,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const startBtn = document.getElementById('start');
   const againBtn = document.getElementById('again');
   const whitePeak = document.getElementById('whitePeak');
+  const bandTitleText = bandTitle.querySelector('.bend');
+  const BAND_TITLE_TEXT = 'СМЕРТЬ';
+  const GLITCH_CHARS = '§#%&@*/\\|=+<>';
 
   if (MUSIC_SRC) {
     bgMusic.src = MUSIC_SRC;
@@ -308,6 +311,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   /* ---------- scene data ---------- */
   let W = 0, H = 0, flakes = [], farTrees = [], nearTrees = [], stars = [];
+  let lightning = 0;
   function buildForest() {
     farTrees = []; nearTrees = [];
     const baseFar = H * 0.72;
@@ -384,10 +388,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
   let noisePattern = null;
 
-  function drawNoise() {
+  function drawNoise(alpha = 0.05) {
     if (!noisePattern) noisePattern = ctx.createPattern(noiseTex, 'repeat');
     ctx.save();
-    ctx.globalAlpha = 0.05;
+    ctx.globalAlpha = alpha;
     ctx.translate((Math.random() * 192) | 0, (Math.random() * 192) | 0);
     ctx.fillStyle = noisePattern;
     ctx.fillRect(-192, -192, W + 384, H + 384);
@@ -463,7 +467,15 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       ctx.fillRect(0, 0, W, H);
     }
 
+    if (Math.random() < 0.0015) lightning = 1;
+    lightning *= Math.pow(0.02, dt);
+    if (lightning > 0.01) {
+      ctx.fillStyle = `rgba(200,220,255,${(lightning * 0.12).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
     drawNoise();
+    if (s < 0.35) drawNoise(0.35 * (1 - s / 0.35));
   }
 
   /* ---------- band waves ---------- */
@@ -559,6 +571,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     screen.style.transform = 'none';
     screen.style.filter = 'none';
     screen.style.clipPath = 'none';
+    screen.style.opacity = '1';
     whitePeak.style.opacity = '0';
     againBtn.classList.remove('show');
     wctx.clearRect(0, 0, bandWavesCanvas.width, bandWavesCanvas.height);
@@ -612,9 +625,15 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 4.0 && s < 8.8 && s >= nextGlitchAt) {
       bandTitle.classList.add('glitching');
       beatEnv = Math.max(beatEnv, 0.35);
+      if (bandTitleText) {
+        let corrupted = '';
+        for (const ch of BAND_TITLE_TEXT) corrupted += Math.random() < 0.5 ? ch : GLITCH_CHARS[(Math.random() * GLITCH_CHARS.length) | 0];
+        bandTitleText.textContent = corrupted;
+        setTimeout(() => { bandTitleText.textContent = BAND_TITLE_TEXT; }, 170);
+      }
       if (glitchTimer) clearTimeout(glitchTimer);
       glitchTimer = setTimeout(() => bandTitle.classList.remove('glitching'), 170);
-      nextGlitchAt = s + 1.2 + Math.random() * 1.9;
+      nextGlitchAt = s + 0.9 + Math.random() * 1.4;
     }
 
     if (s >= 11.4 && s < 14.2) {
@@ -666,7 +685,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const scale = 1 + beatEnv * 0.014 + zoomE * 0.45;
     const sx = (Math.random() * 2 - 1) * shake * 8;
     const sy = (Math.random() * 2 - 1) * shake * 8;
-    screen.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${scale.toFixed(4)})`;
+    const offT = s >= 20.4 ? Math.min(1, (s - 20.4) / 0.6) : 0;
+    const collapseY = 1 - easeIn(offT) * 0.996;
+    const lineFade = s >= 21.0 ? Math.max(0, 1 - (s - 21.0) / 0.4) : 1;
+    screen.style.opacity = lineFade.toFixed(3);
+    screen.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${scale.toFixed(4)}) scaleY(${collapseY.toFixed(4)})`;
     screen.style.filter = zoomE > 0 ? `blur(${(zoomE * 2.6).toFixed(2)}px) brightness(${(1 + zoomE * 0.7).toFixed(3)})` : 'none';
 
     /* глитчи всего, кроме засвета, во время засветления */
@@ -680,7 +703,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       const hue = strong ? (Math.random() * 60 - 30) * g : 0;
       screen.style.transform =
         `translate(${(sx + sx2).toFixed(1)}px,${(sy + sy2).toFixed(1)}px) ` +
-        `scale(${scale.toFixed(4)}) skewX(${skew.toFixed(2)}deg)`;
+        `scale(${scale.toFixed(4)}) skewX(${skew.toFixed(2)}deg) scaleY(${collapseY.toFixed(4)})`;
       screen.style.filter =
         `blur(${(zoomE * 2.6 + (strong ? Math.random() * 2.2 * g : 0)).toFixed(2)}px) ` +
         `brightness(${(1 + zoomE * 0.7).toFixed(3)}) ` +
@@ -701,7 +724,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     vignettePulse.style.opacity = (beatEnv * 0.55).toFixed(3);
 
     /* белая вспышка финала */
-    whitePeak.style.opacity = zoomT > 0 ? easeIn(Math.min(1, (s - 16.8) / 3.1)).toFixed(3) : '0';
+    const peak = zoomT > 0 ? easeIn(Math.min(1, (s - 16.8) / 3.1)) : 0;
+    const peakFade = s >= 20.4 ? Math.max(0, 1 - (s - 20.4) / 0.25) : 1;
+    whitePeak.style.opacity = (peak * peakFade).toFixed(3);
 
     if (s >= 21.4) againBtn.classList.add('show');
 
