@@ -134,7 +134,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   animation:deathPulse .88s ease-in-out infinite;
 }
 #bandTitle.glitching {
-  animation:deathPulse .88s ease-in-out infinite, glitchJitter .16s steps(2) 1;
+  animation:deathPulse .88s ease-in-out infinite, glitchJitter .1s steps(2) 1;
 }
 @keyframes glitchJitter {
   0% { transform:translate(-7px,3px) scale(1.06);
@@ -282,9 +282,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
   function tentacleEase(p) {
     const t = Math.max(0, Math.min(1, p));
-    if (t < 0.92) return Math.pow(t / 0.92, 3.6);
-    const u = (t - 0.92) / 0.08;
-    return 1 + Math.sin(u * Math.PI) * 0.028;
+    if (t < 0.5) {
+      const u = t / 0.5;
+      return 0.22 * (u * u * (3 - 2 * u));
+    }
+    if (t < 0.72) return 0.22 + ((t - 0.5) / 0.22) * 0.04;
+    const u = (t - 0.72) / 0.28;
+    return 0.26 + 0.74 * Math.pow(u, 2.4);
   }
   const easeInOut = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
   const easeIn = t => t * t;
@@ -559,6 +563,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (glitchTimer) { clearTimeout(glitchTimer); glitchTimer = null; }
     bandTitle.classList.remove('glitching');
     deathBand.style.width = '0px';
+    deathBand.style.left = '0px';
     bandText.classList.remove('visible');
     titleWrap.classList.remove('gone');
     bandTitle.classList.remove('slow', 'gray', 'still', 'absorbed');
@@ -573,6 +578,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     screen.style.clipPath = 'none';
     screen.style.opacity = '1';
     whitePeak.style.opacity = '0';
+    whitePeak.style.transform = 'none';
     againBtn.classList.remove('show');
     wctx.clearRect(0, 0, bandWavesCanvas.width, bandWavesCanvas.height);
     octx.clearRect(0, 0, oozeCanvas.width, oozeCanvas.height);
@@ -596,15 +602,15 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     /* полоса */
     const bandOpen = s < 1.8 ? 0 : Math.min(1, (s - 1.8) / 2.1);
     const easedOpen = tentacleEase(bandOpen);
-    deathBand.style.width = `${Math.round(window.innerWidth * easedOpen)}px`;
-    drawBandWaves(s, easedOpen, beatEnv);
+    const exitT = s >= 14.2 ? Math.min(1, (s - 14.2) / 1.1) : 0;
+    deathBand.style.width = s >= 14.2 ? '100vw' : `${Math.round(window.innerWidth * easedOpen)}px`;
+    deathBand.style.left = s >= 14.2 ? `${easeIn(exitT) * 100}vw` : '0px';
+    drawBandWaves(s, s >= 14.2 ? 1 - exitT : easedOpen, beatEnv);
 
     if (s >= 4.0 && s < 14.2) {
       bandText.classList.add('visible');
     } else if (s >= 14.2) {
       bandText.classList.remove('visible');
-      deathBand.style.width = '0px';
-      drawBandWaves(s, 0, 0);
     }
 
     if (s >= 6.4 && s < 8.8) {
@@ -629,10 +635,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
         let corrupted = '';
         for (const ch of BAND_TITLE_TEXT) corrupted += Math.random() < 0.5 ? ch : GLITCH_CHARS[(Math.random() * GLITCH_CHARS.length) | 0];
         bandTitleText.textContent = corrupted;
-        setTimeout(() => { bandTitleText.textContent = BAND_TITLE_TEXT; }, 170);
+        setTimeout(() => { bandTitleText.textContent = BAND_TITLE_TEXT; }, 100);
       }
       if (glitchTimer) clearTimeout(glitchTimer);
-      glitchTimer = setTimeout(() => bandTitle.classList.remove('glitching'), 170);
+      glitchTimer = setTimeout(() => bandTitle.classList.remove('glitching'), 100);
       nextGlitchAt = s + 0.9 + Math.random() * 1.4;
     }
 
@@ -688,8 +694,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const offT = s >= 20.4 ? Math.min(1, (s - 20.4) / 0.6) : 0;
     const collapseY = 1 - easeIn(offT) * 0.996;
     const lineFade = s >= 21.0 ? Math.max(0, 1 - (s - 21.0) / 0.4) : 1;
-    screen.style.opacity = lineFade.toFixed(3);
-    screen.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${scale.toFixed(4)}) scaleY(${collapseY.toFixed(4)})`;
+    screen.style.opacity = s >= 20.4 ? '0' : '1';
+    screen.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${scale.toFixed(4)})`;
     screen.style.filter = zoomE > 0 ? `blur(${(zoomE * 2.6).toFixed(2)}px) brightness(${(1 + zoomE * 0.7).toFixed(3)})` : 'none';
 
     /* глитчи всего, кроме засвета, во время засветления */
@@ -703,7 +709,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       const hue = strong ? (Math.random() * 60 - 30) * g : 0;
       screen.style.transform =
         `translate(${(sx + sx2).toFixed(1)}px,${(sy + sy2).toFixed(1)}px) ` +
-        `scale(${scale.toFixed(4)}) skewX(${skew.toFixed(2)}deg) scaleY(${collapseY.toFixed(4)})`;
+        `scale(${scale.toFixed(4)}) skewX(${skew.toFixed(2)}deg)`;
       screen.style.filter =
         `blur(${(zoomE * 2.6 + (strong ? Math.random() * 2.2 * g : 0)).toFixed(2)}px) ` +
         `brightness(${(1 + zoomE * 0.7).toFixed(3)}) ` +
@@ -725,8 +731,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     /* белая вспышка финала */
     const peak = zoomT > 0 ? easeIn(Math.min(1, (s - 16.8) / 3.1)) : 0;
-    const peakFade = s >= 20.4 ? Math.max(0, 1 - (s - 20.4) / 0.25) : 1;
-    whitePeak.style.opacity = (peak * peakFade).toFixed(3);
+    whitePeak.style.opacity = (peak * lineFade).toFixed(3);
+    whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
 
     if (s >= 21.4) againBtn.classList.add('show');
 
