@@ -98,12 +98,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   position:absolute; left:0; top:50%; z-index:5;
   width:0; height:clamp(154px,27vh,226px);
   transform:translateY(-50%);
-  background:#020303;
-  box-shadow:0 0 38px rgba(0,0,0,.65);
   overflow:visible;
   pointer-events:none;
 }
-#bandWavesCanvas { position:absolute; left:0; top:-56px; width:100%; height:calc(100% + 112px); pointer-events:none; z-index:1; }
+#bandWavesCanvas { position:absolute; left:-70px; top:-56px; width:calc(100% + 140px); height:calc(100% + 112px); pointer-events:none; z-index:1; }
 #bandText {
   position:relative; z-index:3;
   width:100%; height:100%;
@@ -486,9 +484,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   function drawBandWaves(nowSec, openRatio, beatEnv) {
     if (openRatio <= 0.01) { wctx.clearRect(0, 0, bandWavesCanvas.width, bandWavesCanvas.height); return; }
     const bandRect = deathBand.getBoundingClientRect();
-    const ww = Math.max(1, Math.round(bandRect.width || window.innerWidth * openRatio));
+    const bw = Math.max(1, Math.round(bandRect.width || window.innerWidth * openRatio));
     const bh = Math.max(1, Math.round(bandRect.height || 180));
-    const pad = 56;
+    const pad = 56, padX = 70, base = 14, cap = 42;
+    const ww = bw + padX * 2;
     const wh = bh + pad * 2;
     if (bandWavesCanvas.width !== ww || bandWavesCanvas.height !== wh) {
       bandWavesCanvas.width = ww; bandWavesCanvas.height = wh;
@@ -498,25 +497,23 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const t = nowSec * 0.55;
     const amp = Math.min(1, openRatio);
     const taper = x => {
-      const c = Math.max(0, Math.min(1, Math.min(x, ww - x) / 70));
+      const c = Math.max(0, Math.min(1, Math.min(x - padX, padX + bw - x) / 90));
       return c * c * (3 - 2 * c);
     };
-    const topEdge = [], botEdge = [];
-    for (let x = 0; x <= ww; x += 14) {
-      const h = (Math.sin(x * 0.012 + t * 1.8) * 16 + Math.sin(x * 0.029 - t * 1.1 + 1.2) * 11 + Math.cos(x * 0.006 + t * 0.7) * 9) * amp * taper(x);
-      topEdge.push([x, pad - Math.max(2, 14 + h)]);
-      const h2 = (Math.sin(x * 0.014 - t * 1.6 + 0.6) * 17 + Math.cos(x * 0.025 + t * 1.3) * 11 + Math.sin(x * 0.007 - t * 0.8) * 9) * amp * taper(x);
-      botEdge.push([x, pad + bh + Math.max(2, 14 + h2)]);
-    }
+    const topY = x => pad - base - (Math.sin(x * 0.012 + t * 1.8) * 16 + Math.sin(x * 0.029 - t * 1.1 + 1.2) * 11 + Math.cos(x * 0.006 + t * 0.7) * 9) * amp * taper(x);
+    const botY = x => pad + bh + base + (Math.sin(x * 0.014 - t * 1.6 + 0.6) * 17 + Math.cos(x * 0.025 + t * 1.3) * 11 + Math.sin(x * 0.007 - t * 0.8) * 9) * amp * taper(x);
 
     wctx.fillStyle = '#020303';
-    wctx.beginPath(); wctx.moveTo(0, topEdge[0][1]);
-    for (const [x, y] of topEdge) wctx.lineTo(x, y);
-    wctx.lineTo(ww, pad + 6); wctx.lineTo(0, pad + 6); wctx.closePath(); wctx.fill();
-
-    wctx.beginPath(); wctx.moveTo(0, botEdge[0][1]);
-    for (const [x, y] of botEdge) wctx.lineTo(x, y);
-    wctx.lineTo(ww, pad + bh - 6); wctx.lineTo(0, pad + bh - 6); wctx.closePath(); wctx.fill();
+    wctx.beginPath();
+    wctx.moveTo(padX, topY(padX));
+    for (let x = padX; x <= padX + bw; x += 12) wctx.lineTo(x, topY(x));
+    wctx.lineTo(padX + bw, topY(padX + bw));
+    wctx.quadraticCurveTo(padX + bw + cap, pad + bh / 2, padX + bw, botY(padX + bw));
+    for (let x = padX + bw; x >= padX; x -= 12) wctx.lineTo(x, botY(x));
+    wctx.lineTo(padX, botY(padX));
+    wctx.quadraticCurveTo(padX - cap, pad + bh / 2, padX, topY(padX));
+    wctx.closePath();
+    wctx.fill();
   }
 
   /* ---------- ooze ---------- */
@@ -607,9 +604,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const bandOpen = s < 1.8 ? 0 : Math.min(1, (s - 1.8) / 1.5);
     const easedOpen = tentacleEase(bandOpen);
     const exitT = s >= 14.2 ? Math.min(1, (s - 14.2) / 1.1) : 0;
+    const bandRatio = s >= 15.3 ? 0 : s >= 14.2 ? 1 : easedOpen;
     deathBand.style.width = s >= 14.2 ? '100vw' : `${Math.round(window.innerWidth * easedOpen)}px`;
-    deathBand.style.left = s >= 14.2 ? `${easeIn(exitT) * 100}vw` : '0px';
-    drawBandWaves(s, s >= 14.2 ? 1 - exitT : easedOpen, beatEnv);
+    deathBand.style.left = s >= 14.2 ? `${easeIn(exitT) * 110}vw` : '0px';
+    drawBandWaves(s, bandRatio, beatEnv);
 
     if (s >= 4.0 && s < 14.2) {
       bandText.classList.add('visible');
