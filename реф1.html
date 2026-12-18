@@ -251,7 +251,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine1"></span></div>
     <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine2"></span></div>
     <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine3"></span></div>
-    <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine4"></span><span class="termCursor blink">▋</span></div>
+    <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine4"></span></div>
+    <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine5"></span></div>
+    <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine6"></span><span class="termCursor blink">▋</span></div>
   </div>
   <div id="termAsk">
     <span id="termAskText"></span>
@@ -299,8 +301,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const termAskText = document.getElementById('termAskText');
   const btnYes = document.getElementById('btnYes');
   const btnNo = document.getElementById('btnNo');
+  const DEATH_CAUSE = 'ПАДЕНИЕ';
+  const DEATH_SCORE = 123;
   const TERM_LINES = [
     { text: 'SYSTEM: SIGNAL LOST', check: false },
+    { text: 'CAUSE: ' + DEATH_CAUSE, check: false },
+    { text: 'SCORE: ' + DEATH_SCORE, check: false },
     { text: 'MEM CHECK ... OK', check: true },
     { text: 'AUDIO SUBSYS ... OK', check: true },
     { text: 'REBOOT SEQUENCE READY', check: false },
@@ -1051,6 +1057,18 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const k = e.key.toLowerCase();
     if (k === 'y' || k === 'н') startRun();
     else if (k === 'n' || k === 'т') closeTerminal();
+  });
+  function skipToEnd() {
+    if (runStartMs === null || terminalEnd.classList.contains('show')) return;
+    const target = 21.4 + TERM_DONE + 1.2;
+    runStartMs = performance.now() - target * 1000;
+    TERM_LINES.forEach((line, i) => { lastTermTexts[i] = line.text; termLineEls[i].textContent = line.text; });
+    lastAskCount = ASK_FULL.length;
+    termAskText.textContent = ASK_FULL + ' ';
+  }
+  window.addEventListener('pointerdown', skipToEnd);
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') skipToEnd();
   });
   rafId = requestAnimationFrame(frame);
 })();
