@@ -323,7 +323,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   let noiseBuffer = null;
-  function playCrackle(vol = 0.025) {
+  function playCrackle(vol = 0.015) {
     if (!sfxCtx) return;
     if (!noiseBuffer) {
       noiseBuffer = sfxCtx.createBuffer(1, sfxCtx.sampleRate * 0.05, sfxCtx.sampleRate);
@@ -333,11 +333,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const t = sfxCtx.currentTime;
     const src = sfxCtx.createBufferSource();
     src.buffer = noiseBuffer;
-    src.playbackRate.value = 0.8 + Math.random() * 0.6;
+    src.playbackRate.value = 1;
     const hp = sfxCtx.createBiquadFilter();
     hp.type = 'highpass'; hp.frequency.value = 900;
     const g = sfxCtx.createGain();
-    g.gain.setValueAtTime(vol * (0.6 + Math.random() * 0.8), t);
+    g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
     src.connect(hp); hp.connect(g); g.connect(sfxCtx.destination);
     src.start(t); src.stop(t + 0.05);
@@ -779,8 +779,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
     if (s >= 4.0 && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
-    if (s >= 16.8) startHum();
-    if (s >= 20.4) stopHum();
+    if (s >= 16.8 && s < 21.0) startHum();
+    if (s >= 21.0) stopHum();
     const zoomT = s >= 16.8 ? Math.min(1, (s - 16.8) / 4.4) : 0;
     const zoomE = easeInOut(zoomT);
     const scale = 1 + beatEnv * 0.014 + zoomE * 0.45;
