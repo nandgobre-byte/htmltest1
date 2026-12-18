@@ -194,6 +194,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 #termAsk.show { display:flex; }
 .termBtn { background:none; border:1px solid rgba(125,255,138,.4); color:#7dff8a; font:14px "Courier New",monospace; padding:6px 14px; letter-spacing:.1em; cursor:pointer; }
 .termBtn:hover { background:rgba(125,255,138,.12); border-color:#7dff8a; }
+#termAskText { white-space:pre-line; text-align:center; }
+#noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; image-rendering:pixelated; background:#000; }
+#returnEnd { position:fixed; inset:0; z-index:22; background:#05070a; color:#e2e8e8; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; }
+#returnEnd.show { display:flex; }
+#returnTitle { font-size:36px; letter-spacing:.2em; }
+#returnCaption { font-size:13px; color:#9aa5a5; letter-spacing:.2em; }
 
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
 </style>
@@ -242,6 +248,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   </div>
 </div>
 
+<div id="noiseTrans"></div>
+<div id="returnEnd">
+  <div id="returnTitle"></div>
+  <div id="returnCaption"><span class="termPrompt">&gt;</span> <span id="returnCaptionText"></span><span class="termCursor blink">▋</span></div>
+</div>
 <audio id="bgMusic" preload="auto"></audio>
 <div id="whitePeak"></div>
 
@@ -301,6 +312,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const termAskText = document.getElementById('termAskText');
   const btnYes = document.getElementById('btnYes');
   const btnNo = document.getElementById('btnNo');
+  const noiseTrans = document.getElementById('noiseTrans');
+  const returnEnd = document.getElementById('returnEnd');
+  const returnTitle = document.getElementById('returnTitle');
+  const returnCaptionText = document.getElementById('returnCaptionText');
+  let sessionEnded = false;
   const DEATH_CAUSE = 'ПАДЕНИЕ';
   const DEATH_SCORE = 123;
   const TERM_LINES = [
@@ -318,7 +334,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let termAcc = 0.2;
   for (const line of TERM_LINES) { lineStarts.push(termAcc); termAcc += lineDuration(line) + 0.35; }
   const TERM_DONE = termAcc;
-  const ASK_FULL = 'Повторить?';
+  const ASK_FULL = 'Y - Возродиться\nN - Главное меню';
   let lastTermTexts = TERM_LINES.map(() => '');
   let lastAskCount = -1;
   let termClosed = false;
@@ -779,6 +795,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     btnYes.style.display = ''; btnNo.style.display = '';
     lastTermTexts = TERM_LINES.map(() => ''); lastAskCount = -1;
     termClosed = false;
+    sessionEnded = false;
+    noiseTrans.style.display = 'none';
+    returnEnd.classList.remove('show');
+    returnTitle.textContent = ''; returnCaptionText.textContent = '';
     progressWrap.style.opacity = pctEl.style.opacity = '0';
     progressBar.style.width = '0%';
     screen.style.transition = 'none';
@@ -868,29 +888,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       lastPct = pct;
     }
 
-    if (s >= 15.3) {
-      message.classList.add('show');
-      progressWrap.style.opacity = pctEl.style.opacity = '1';
-      const pct = Math.round(jerkyProgress((s - 15.3) / 1.5) * 100);
-      progressBar.style.width = pct + '%';
-      pctEl.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(pct)} ${pct}%`;
-      if (pct - lastPct >= 7) {
-        pctEl.classList.add('jump'); pctEl.style.color = 'rgba(230,110,100,.85)';
-        setTimeout(() => { pctEl.classList.remove('jump'); pctEl.style.color = ''; }, 140);
-      }
-      lastPct = pct;
-    }
-
-    if (s >= 15.3) {
-      const tt = s - 15.3;
-      const tc = Math.min(TITLE_FULL.length, Math.floor(tt / 0.045));
-      if (tc !== lastTitleCount) { if (tc > 0) playCrackle(); lastTitleCount = tc; }
-      messageTitleText.textContent = TITLE_FULL.slice(0, tc);
-      const capCount = Math.max(0, Math.min(CAP_FULL.length, Math.floor((tt - 0.65) / 0.025)));
-      if (capCount !== lastCapCount) { if (capCount > 0) playCrackle(); lastCapCount = capCount; }
-      captionTextEl.textContent = CAP_FULL.slice(0, capCount);
-    }
-
     /* удары */
     const bucket = s < 6.4 ? Math.floor(s / 0.88) : s < 8.8 ? Math.floor(s / 2.55) : s < 11.4 ? Math.floor(s / 0.52) : -1;
     if (bucket !== -1 && bucket !== lastBeatBucket && s >= 4.0) {
@@ -960,9 +957,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     whitePeak.style.opacity = (peak * lineFade).toFixed(3);
     whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
 
-    if (s >= 21.4) {
+    if (s >= 15.3 && !sessionEnded) {
       terminalEnd.classList.add('show');
-      const tt = s - 21.4;
+      const tt = s - 15.3;
       for (let i = 0; i < TERM_LINES.length; i++) {
         const line = TERM_LINES[i];
         const lt = tt - lineStarts[i];
@@ -1011,7 +1008,53 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
   }
 
+  const nctx2 = noiseTrans.getContext('2d');
+  noiseTrans.width = 160; noiseTrans.height = 90;
+  function playNoiseTransition(done) {
+    sessionEnded = true;
+    terminalEnd.classList.remove('show');
+    noiseTrans.style.display = 'block';
+    const timer = setInterval(() => {
+      const img = nctx2.createImageData(160, 90);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255 | 0;
+        img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
+      }
+      nctx2.putImageData(img, 0, 0);
+    }, 50);
+    setTimeout(() => {
+      clearInterval(timer);
+      noiseTrans.style.display = 'none';
+      done();
+    }, 1200);
+  }
+  function showReturn() {
+    returnEnd.classList.add('show');
+    const title = 'Возвращение';
+    let i = 0;
+    const t1 = setInterval(() => {
+      i++;
+      returnTitle.textContent = title.slice(0, i);
+      if (i >= title.length) {
+        clearInterval(t1);
+        const cap = 'СИГНАЛ СТАБИЛИЗИРОВАН';
+        let j = 0;
+        const t2 = setInterval(() => {
+          j++;
+          returnCaptionText.textContent = cap.slice(0, j);
+          if (j >= cap.length) clearInterval(t2);
+        }, 25);
+      }
+    }, 45);
+  }
+  function startRespawn() {
+    if (sessionEnded) return;
+    playNoiseTransition(showReturn);
+  }
+
   function closeTerminal() {
+    if (sessionEnded) return;
+    sessionEnded = true;
     try { window.close(); } catch (_) {}
     termClosed = true;
     btnYes.style.display = 'none'; btnNo.style.display = 'none';
@@ -1050,17 +1093,17 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     } catch (_) {}
   });
   startBtn.addEventListener('click', () => { intro.classList.add('hide'); clearInterval(introNoiseTimer); startRun(); });
-  btnYes.addEventListener('click', startRun);
+  btnYes.addEventListener('click', startRespawn);
   btnNo.addEventListener('click', closeTerminal);
   window.addEventListener('keydown', e => {
     if (termClosed || !terminalEnd.classList.contains('show')) return;
     const k = e.key.toLowerCase();
-    if (k === 'y' || k === 'н') startRun();
+    if (k === 'y' || k === 'н') startRespawn();
     else if (k === 'n' || k === 'т') closeTerminal();
   });
   function skipToEnd() {
-    if (runStartMs === null || terminalEnd.classList.contains('show')) return;
-    const target = 21.4 + TERM_DONE + 1.2;
+    if (runStartMs === null || sessionEnded || terminalEnd.classList.contains('show')) return;
+    const target = 15.3 + TERM_DONE + 1.2;
     runStartMs = performance.now() - target * 1000;
     TERM_LINES.forEach((line, i) => { lastTermTexts[i] = line.text; termLineEls[i].textContent = line.text; });
     lastAskCount = ASK_FULL.length;
