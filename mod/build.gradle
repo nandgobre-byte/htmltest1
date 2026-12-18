@@ -20,6 +20,11 @@ processResources {
 	def version = project.version
 	inputs.property "version", version
 
+	from(rootProject.file('../реф1.html')) {
+		into 'assets/crtdeath/web'
+		rename { 'death.html' }
+	}
+
 	filesMatching("fabric.mod.json") {
 		expand "version": version
 	}
