@@ -11,7 +11,6 @@ html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#0507
 
 #screen { position:fixed; inset:0; overflow:hidden; background:#111719; transform-origin:50% 50%; will-change:transform,filter; }
 #world { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; }
-#noise { position:absolute; inset:0; z-index:2; pointer-events:none; opacity:.06; mix-blend-mode:overlay; }
 
 /* ---------- CRT ---------- */
 #crt {
@@ -197,7 +196,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
 <div id="screen">
   <canvas id="world"></canvas>
-  <canvas id="noise"></canvas>
   <div id="crt"></div>
   <div id="vignettePulse"></div>
   <div id="deathBand">
@@ -229,19 +227,17 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   </div>
 </div>
 
-<audio id="bgMusic" src="file:///C:/Users/jolarge/Downloads/Pattern 9 death.wav" preload="auto"></audio>
+<audio id="bgMusic" preload="auto"></audio>
 <div id="whitePeak"></div>
 <button id="again">ПОВТОРИТЬ</button>
 
 <script>
 (() => {
-  const MUSIC_SRC = 'file:///C:/Users/jolarge/Downloads/Pattern 9 death.wav';
+  const MUSIC_SRC = '';
 
   const screen = document.getElementById('screen');
   const canvas = document.getElementById('world');
   const ctx = canvas.getContext('2d');
-  const noiseCanvas = document.getElementById('noise');
-  const nctx = noiseCanvas.getContext('2d');
   const vignettePulse = document.getElementById('vignettePulse');
   const bgMusic = document.getElementById('bgMusic');
   const deathBand = document.getElementById('deathBand');
@@ -265,8 +261,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const againBtn = document.getElementById('again');
   const whitePeak = document.getElementById('whitePeak');
 
-  bgMusic.src = MUSIC_SRC;
-  bgMusic.loop = false;
+  if (MUSIC_SRC) {
+    bgMusic.src = MUSIC_SRC;
+    bgMusic.loop = false;
+  }
 
   /* ---------- helpers ---------- */
   function jerkyProgress(p) {
@@ -357,7 +355,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    noiseCanvas.width = W; noiseCanvas.height = H;
     buildForest();
     if (!flakes.length) {
       flakes = Array.from({ length: 110 }, (_, i) => {
@@ -504,8 +501,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   /* ---------- ooze ---------- */
   function drawOoze(elapsedSec, activeRatio) {
-    const ow = oozeCanvas.width = 560;
-    const oh = oozeCanvas.height = 176;
+    if (oozeCanvas.width !== 560) oozeCanvas.width = 560;
+    if (oozeCanvas.height !== 176) oozeCanvas.height = 176;
+    const ow = 560;
+    const oh = 176;
     octx.clearRect(0, 0, ow, oh);
     if (activeRatio <= 0) return;
 
@@ -531,20 +530,16 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       octx.ellipse(cx, cy, r * (1 + Math.sin(elapsedSec * 2 + i) * 0.08), r, a * 0.3, 0, Math.PI * 2);
       octx.fill();
     }
-
-    if (activeRatio >= 1) {
-      bandTitle.classList.add('absorbed');
-      titleWrap.classList.add('gone');
-      octx.clearRect(0, 0, ow, oh);
-    }
   }
 
   /* ---------- run state ---------- */
   let runStartMs = null, lastNowMs = null, rafId = null, musicPlayedThisRun = false;
   let lastBeatBucket = -1, beatEnv = 0, nextGlitchAt = 5.6, lastPct = 0, glitchTimer = null;
+  let firstBeatDone = false;
 
   function resetState() {
     musicPlayedThisRun = false;
+    firstBeatDone = false;
     lastBeatBucket = -1;
     beatEnv = 0;
     nextGlitchAt = 5.6;
@@ -655,7 +650,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       beatEnv = beatStrength;
     }
     /* первый удар — выход полосы */
-    if (s >= 1.8 && lastBeatBucket !== 0 && s < 1.85) {
+    if (!firstBeatDone && s >= 1.8) {
+      firstBeatDone = true;
       lastBeatBucket = 0;
       beatEnv = 1;
     }
@@ -716,7 +712,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     resetState();
     runStartMs = performance.now();
     lastNowMs = null;
-    if (!musicPlayedThisRun) {
+    if (MUSIC_SRC && !musicPlayedThisRun) {
       musicPlayedThisRun = true;
       try { bgMusic.pause(); bgMusic.currentTime = 0; bgMusic.volume = 0.85; bgMusic.play().catch(() => {}); } catch (_) {}
     }
