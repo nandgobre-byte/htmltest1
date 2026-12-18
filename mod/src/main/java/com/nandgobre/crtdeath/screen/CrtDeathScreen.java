@@ -35,6 +35,10 @@ public class CrtDeathScreen extends Screen {
 	private final float[] lineStarts = new float[7];
 	private final String askLine1 = "Y - Возродиться";
 	private final String askLine2 = "N - Главное меню";
+	private final List<int[]> stars = new ArrayList<>();
+	private final List<Tree> farTrees = new ArrayList<>();
+	private final List<Tree> nearTrees = new ArrayList<>();
+	private final List<Flake> flakes = new ArrayList<>();
 	private String score = "123";
 	private float termDone;
 	private float askStart;
@@ -52,10 +56,40 @@ public class CrtDeathScreen extends Screen {
 	private int noHeight;
 	private PositionedSoundInstance musicInstance;
 	private boolean musicStarted;
+	private int sceneryWidth = -1;
+	private int sceneryHeight = -1;
 
 	private enum Phase {
 		DEATH,
 		RETURN
+	}
+
+	private static class Tree {
+		private final float x;
+		private final float base;
+		private final float h;
+		private final float w;
+
+		private Tree(float x, float base, float h, float w) {
+			this.x = x;
+			this.base = base;
+			this.h = h;
+			this.w = w;
+		}
+	}
+
+	private static class Flake {
+		private float x;
+		private float y;
+		private final float speed;
+		private final float drift;
+
+		private Flake(float x, float y, float speed, float drift) {
+			this.x = x;
+			this.y = y;
+			this.speed = speed;
+			this.drift = drift;
+		}
 	}
 
 	public CrtDeathScreen() {
@@ -70,6 +104,7 @@ public class CrtDeathScreen extends Screen {
 			score = Integer.toString(client.player.getScore());
 		}
 		rebuildTimeline();
+		buildScenery();
 		startMusic();
 	}
 
@@ -131,10 +166,54 @@ public class CrtDeathScreen extends Screen {
 		return label.length() * TYPE_CPS + 3 * DOT_GAP + OK_PAUSE;
 	}
 
+	private void buildScenery() {
+		if (width == sceneryWidth && height == sceneryHeight) {
+			return;
+		}
+		sceneryWidth = width;
+		sceneryHeight = height;
+		Random r = new Random(123456789L);
+		stars.clear();
+		farTrees.clear();
+		nearTrees.clear();
+		flakes.clear();
+
+		for (int i = 0; i < 90; i++) {
+			stars.add(new int[]{r.nextInt(Math.max(1, width)), r.nextInt(Math.max(1, height / 2)), 1 + r.nextInt(2)});
+		}
+		for (float x = -30; x < width + 60; x += 80) {
+			farTrees.add(new Tree(x + (r.nextFloat() - 0.5f) * 20, height * 0.72f + (r.nextFloat() - 0.5f) * 10, 48 + r.nextFloat() * 68, 18 + r.nextFloat() * 18));
+		}
+		for (float x = -40; x < width + 80; x += 160) {
+			nearTrees.add(new Tree(x + (r.nextFloat() - 0.5f) * 30, height * 0.81f + (r.nextFloat() - 0.5f) * 16, 82 + r.nextFloat() * 115, 30 + r.nextFloat() * 28));
+		}
+		for (int i = 0; i < 80; i++) {
+			flakes.add(new Flake(r.nextFloat() * width, r.nextFloat() * height, 20 + r.nextFloat() * 40, (r.nextFloat() - 0.5f) * 20));
+		}
+	}
+
+	private void updateFlakes() {
+		float t = ticks / 20.0f;
+		for (Flake flake : flakes) {
+			flake.y += flake.speed * 0.05f;
+			flake.x += (flake.drift + (float) Math.sin(t * 1.3f + flake.y * 0.02f) * 10) * 0.05f;
+			if (flake.y > height + 4) {
+				flake.y = -4;
+				flake.x = random.nextFloat() * width;
+			}
+			if (flake.x < -4) {
+				flake.x = width + 4;
+			} else if (flake.x > width + 4) {
+				flake.x = -4;
+			}
+		}
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
 		ticks++;
+		updateFlakes();
 		float t = ticks / 20.0f;
 		if (phase == Phase.DEATH) {
 			deathSounds(t);
@@ -188,7 +267,7 @@ public class CrtDeathScreen extends Screen {
 	}
 
 	private void renderDeath(DrawContext context, float t) {
-		context.fill(0, 0, width, height, 0xFF030405);
+		drawBackground(context, t, false);
 		drawScanlines(context);
 		drawNoise(context, 35, 10);
 
@@ -206,6 +285,79 @@ public class CrtDeathScreen extends Screen {
 		}
 		if (t >= TERM_START) {
 			drawTerminal(context, t);
+		}
+	}
+
+	private void drawBackground(DrawContext context, float t, boolean returning) {
+		float darkness = returning ? 1 - clamp(t / RETURN_RESPAWN_AT) : clamp(t / TERM_START);
+		int top = mixColor(0xFF1A2230, 0xFF05070A, darkness);
+		int bottom = mixColor(0xFF101418, 0xFF020303, darkness);
+		context.fillGradient(0, 0, width, height, top, bottom);
+		drawStars(context);
+		drawMoon(context);
+		for (Tree tree : farTrees) {
+			drawPine(context, tree, t, false);
+		}
+		for (Tree tree : nearTrees) {
+			drawPine(context, tree, t, true);
+		}
+		drawFlakes(context);
+	}
+
+	private static int mixColor(int from, int to, float t) {
+		int alpha = Math.round(((from >>> 24) & 0xFF) + (((to >>> 24) & 0xFF) - ((from >>> 24) & 0xFF)) * t);
+		int red = Math.round(((from >>> 16) & 0xFF) + (((to >>> 16) & 0xFF) - ((from >>> 16) & 0xFF)) * t);
+		int green = Math.round(((from >>> 8) & 0xFF) + (((to >>> 8) & 0xFF) - ((from >>> 8) & 0xFF)) * t);
+		int blue = Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
+		return (alpha << 24) | (red << 16) | (green << 8) | blue;
+	}
+
+	private void drawStars(DrawContext context) {
+		for (int[] star : stars) {
+			int size = star[2];
+			context.fill(star[0], star[1], star[0] + size, star[1] + size, 0x80FFFFFF);
+		}
+	}
+
+	private void drawMoon(DrawContext context) {
+		int cx = width * 4 / 5;
+		int cy = height / 5;
+		int radius = Math.max(18, height / 14);
+		drawCircle(context, cx, cy, radius + 10, 0x20DDE5D0);
+		drawCircle(context, cx, cy, radius, 0xFFE8E8D0);
+	}
+
+	private static void drawCircle(DrawContext context, int cx, int cy, int radius, int color) {
+		for (int dy = -radius; dy <= radius; dy++) {
+			int dx = (int) Math.sqrt(radius * radius - dy * dy);
+			context.fill(cx - dx, cy + dy, cx + dx + 1, cy + dy + 1, color);
+		}
+	}
+
+	private void drawPine(DrawContext context, Tree tree, float t, boolean near) {
+		float sway = (float) Math.sin(t * 1.4f + tree.x * 0.013f) * (near ? 5 : 2);
+		int color = near ? 0xFF020303 : 0xFF0A0F12;
+		int tiers = 4;
+		float tierHeight = tree.h / tiers;
+		int rows = near ? 5 : 3;
+		for (int tier = 0; tier < tiers; tier++) {
+			float top = tree.base - tree.h + tier * tierHeight;
+			for (int row = 0; row < rows; row++) {
+				float p = (row + 1) / (float) rows;
+				int y = (int) (top + p * tierHeight);
+				int half = (int) (tree.w * 0.5f * p * (0.65f + tier * 0.12f));
+				int offset = (int) (sway * p * (tier + 1) / tiers);
+				int x = (int) tree.x + offset;
+				int tierColor = near && tier == 0 && row < 2 ? 0xFF7D8881 : color;
+				context.fill(x - half, y, x + half + 1, y + 1, tierColor);
+			}
+		}
+		context.fill((int) tree.x - 2, (int) (tree.base - 8), (int) tree.x + 3, (int) tree.base, color);
+	}
+
+	private void drawFlakes(DrawContext context) {
+		for (Flake flake : flakes) {
+			context.fill((int) flake.x, (int) flake.y, (int) flake.x + 2, (int) flake.y + 2, 0x80FFFFFF);
 		}
 	}
 
@@ -233,19 +385,30 @@ public class CrtDeathScreen extends Screen {
 		int bandWidth = Math.round(width * (t >= 14.2f ? 1 : eased));
 		int fullHeight = Math.max(1, height / 10);
 		int bandHeight = Math.max(1, Math.round(fullHeight * scaleY));
-		int y = height / 2 - bandHeight / 2;
-		context.fill(0, y, bandWidth, y + bandHeight, 0xFF0B0D0E);
-		context.fill(0, y, bandWidth, y + 2, 0xFF252A2C);
-		context.fill(0, y + bandHeight - 2, bandWidth, y + bandHeight, 0xFF252A2C);
+		int centerY = height / 2;
+		float amplitude = fullHeight * 0.08f * scaleY;
+		for (int x = 0; x < bandWidth; x += 12) {
+			float waveA = (float) Math.sin(x * 0.014f - t * 1.6f) * amplitude + (float) Math.cos(x * 0.025f + t * 1.3f) * amplitude * 0.6f;
+			float waveB = (float) Math.sin(x * 0.011f - t * 1.2f + 1.7f) * amplitude;
+			int top = centerY - bandHeight / 2 + (int) waveA;
+			int bottom = centerY + bandHeight / 2 + (int) waveB;
+			if (bottom <= top) {
+				bottom = top + 1;
+			}
+			int x2 = Math.min(x + 12, bandWidth);
+			context.fill(x, top, x2, bottom, 0xFF0B0D0E);
+			context.fill(x, top, x2, top + 2, 0xFF252A2C);
+			context.fill(x, bottom - 2, x2, bottom, 0xFF252A2C);
+		}
 	}
 
 	private void drawDeathTitle(DrawContext context, float t) {
 		String text = "СМЕРТЬ";
 		int offsetX = 0;
 		int offsetY = 0;
-		if (t < 8.8f && random.nextFloat() < 0.08f) {
-			offsetX = random.nextInt(17) - 8;
-			offsetY = random.nextInt(9) - 4;
+		if (t < 8.8f && random.nextFloat() < 0.04f) {
+			offsetX = random.nextInt(9) - 4;
+			offsetY = random.nextInt(5) - 2;
 			if (random.nextFloat() < 0.5f) {
 				text = corrupt(text);
 			}
@@ -284,6 +447,8 @@ public class CrtDeathScreen extends Screen {
 	}
 
 	private void drawTerminal(DrawContext context, float t) {
+		context.fill(0, 0, width, height, 0xFF030405);
+		drawScanlines(context);
 		float local = t - TERM_START;
 		for (int i = 0; i < termLines.size(); i++) {
 			String txt = typedLine(i, local - lineStarts[i]);
@@ -401,11 +566,12 @@ public class CrtDeathScreen extends Screen {
 	}
 
 	private void renderReturn(DrawContext context, float t) {
-		context.fill(0, 0, width, height, 0xFF030405);
 		if (t < 0.25f) {
+			context.fill(0, 0, width, height, 0xFF030405);
 			drawNoise(context, 1200, 220);
 			return;
 		}
+		drawBackground(context, t, true);
 		drawScanlines(context);
 
 		String title = "Возвращение";
