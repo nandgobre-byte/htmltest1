@@ -196,10 +196,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 .termBtn:hover { background:rgba(125,255,138,.12); border-color:#7dff8a; }
 #termAskText { white-space:pre-line; text-align:center; }
 #noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; image-rendering:pixelated; background:#000; }
-#returnEnd { position:fixed; inset:0; z-index:22; background:#05070a; color:#e2e8e8; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; }
-#returnEnd.show { display:flex; }
-#returnTitle { font-size:36px; letter-spacing:.2em; }
-#returnCaption { font-size:13px; color:#9aa5a5; letter-spacing:.2em; }
 
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
 </style>
@@ -249,10 +245,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 </div>
 
 <canvas id="noiseTrans"></canvas>
-<div id="returnEnd">
-  <div id="returnTitle"></div>
-  <div id="returnCaption"><span class="termPrompt">&gt;</span> <span id="returnCaptionText"></span><span class="termCursor blink">▋</span></div>
-</div>
 <audio id="bgMusic" preload="auto"></audio>
 <div id="whitePeak"></div>
 
@@ -313,10 +305,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const btnYes = document.getElementById('btnYes');
   const btnNo = document.getElementById('btnNo');
   const noiseTrans = document.getElementById('noiseTrans');
-  const returnEnd = document.getElementById('returnEnd');
-  const returnTitle = document.getElementById('returnTitle');
-  const returnCaptionText = document.getElementById('returnCaptionText');
   let sessionEnded = false;
+  let returnShown = false;
   const DEATH_CAUSE = 'ПАДЕНИЕ';
   const DEATH_SCORE = 123;
   const TERM_LINES = [
@@ -419,41 +409,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     osc.connect(g); g.connect(sfxCtx.destination);
     osc.start(t); osc.stop(t + 0.06);
-  }
-
-  let humNodes = null;
-  function distortionCurve(amount) {
-    const n = 1024, curve = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = Math.tanh(x * amount); }
-    return curve;
-  }
-  function startHum() {
-    if (!sfxCtx || humNodes) return;
-    const t = sfxCtx.currentTime;
-    const osc1 = sfxCtx.createOscillator(); osc1.type = 'sawtooth';
-    osc1.frequency.setValueAtTime(45, t); osc1.frequency.linearRampToValueAtTime(65, t + 4);
-    const osc2 = sfxCtx.createOscillator(); osc2.type = 'sawtooth';
-    osc2.frequency.setValueAtTime(45.7, t); osc2.frequency.linearRampToValueAtTime(66, t + 4);
-    const sub = sfxCtx.createOscillator(); sub.type = 'sine';
-    sub.frequency.setValueAtTime(30, t); sub.frequency.linearRampToValueAtTime(40, t + 4);
-    const shaper = sfxCtx.createWaveShaper(); shaper.curve = distortionCurve(60); shaper.oversample = '2x';
-    const lp = sfxCtx.createBiquadFilter(); lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(1200, t + 4);
-    const g = sfxCtx.createGain();
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 3.5);
-    osc1.connect(shaper); osc2.connect(shaper); sub.connect(lp);
-    shaper.connect(lp); lp.connect(g); g.connect(sfxCtx.destination);
-    osc1.start(t); osc2.start(t); sub.start(t);
-    humNodes = { osc1, osc2, sub, g };
-  }
-  function stopHum() {
-    if (!humNodes || !sfxCtx) return;
-    const t = sfxCtx.currentTime;
-    const nodes = humNodes; humNodes = null;
-    nodes.g.gain.cancelScheduledValues(t);
-    nodes.g.gain.setValueAtTime(Math.max(0.0001, nodes.g.gain.value), t);
-    nodes.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
-    setTimeout(() => { try { nodes.osc1.stop(); nodes.osc2.stop(); nodes.sub.stop(); } catch (_) {} }, 500);
   }
 
   /* ---------- scene data ---------- */
@@ -768,7 +723,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     lastBandCapCount = -1;
     lastTitleCount = -1;
     lastCapCount = -1;
-    stopHum();
     lastBeatBucket = -1;
     beatEnv = 0;
     nextGlitchAt = 5.6;
@@ -797,8 +751,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     termClosed = false;
     sessionEnded = false;
     noiseTrans.style.display = 'none';
-    returnEnd.classList.remove('show');
-    returnTitle.textContent = ''; returnCaptionText.textContent = '';
+    returnShown = false;
     progressWrap.style.opacity = pctEl.style.opacity = '0';
     progressBar.style.width = '0%';
     screen.style.transition = 'none';
@@ -814,6 +767,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   function frame(nowMs) {
     if (runStartMs === null) { rafId = requestAnimationFrame(frame); return; }
+    if (returnShown) { rafId = requestAnimationFrame(frame); return; }
     const s = (nowMs - runStartMs) / 1000;
     const dt = lastNowMs === null ? 0.016 : Math.min(0.05, (nowMs - lastNowMs) / 1000);
     lastNowMs = nowMs;
@@ -907,8 +861,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
     if (s >= 4.0 && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
-    if (s >= 16.8 && s < 21.0) startHum();
-    if (s >= 21.0) stopHum();
     const zoomT = s >= 16.8 ? Math.min(1, (s - 16.8) / 4.4) : 0;
     const zoomE = easeInOut(zoomT);
     const scale = 1 + beatEnv * 0.014 + zoomE * 0.45;
@@ -1029,23 +981,20 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }, 1200);
   }
   function showReturn() {
-    returnEnd.classList.add('show');
-    const title = 'Возвращение';
-    let i = 0;
-    const t1 = setInterval(() => {
-      i++;
-      returnTitle.textContent = title.slice(0, i);
-      if (i >= title.length) {
-        clearInterval(t1);
-        const cap = 'СИГНАЛ СТАБИЛИЗИРОВАН';
-        let j = 0;
-        const t2 = setInterval(() => {
-          j++;
-          returnCaptionText.textContent = cap.slice(0, j);
-          if (j >= cap.length) clearInterval(t2);
-        }, 25);
-      }
-    }, 45);
+    returnShown = true;
+    screen.style.opacity = '1';
+    screen.style.transform = 'none';
+    screen.style.filter = 'none';
+    screen.style.clipPath = 'none';
+    whitePeak.style.opacity = '0';
+    whitePeak.style.transform = 'none';
+    message.classList.add('show');
+    messageTitleText.textContent = 'Возвращение';
+    captionTextEl.textContent = 'СИГНАЛ СТАБИЛИЗИРОВАН';
+    progressWrap.style.opacity = '1';
+    pctEl.style.opacity = '1';
+    progressBar.style.width = '100%';
+    pctEl.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(100)} 100%`;
   }
   function startRespawn() {
     if (sessionEnded) return;
