@@ -983,8 +983,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
             const labelCount = Math.min(label.length, Math.floor(lt / TYPE_CPS));
             txt = label.slice(0, labelCount);
             if (labelCount >= label.length) {
-              const dotT = lt - label.length * 0.03;
-              const dots = Math.min(3, Math.floor(dotT / DOT_GAP));
+              const dotT = lt - label.length * TYPE_CPS;
+              const dots = Math.max(0, Math.min(3, Math.floor(dotT / DOT_GAP)));
               txt += '.'.repeat(dots);
               if (dots >= 3 && dotT >= 3 * DOT_GAP + OK_PAUSE) txt += ' OK';
             }
