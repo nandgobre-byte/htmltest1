@@ -185,6 +185,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 @keyframes termBlink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
 .termPrompt { color:rgba(200,80,74,.75); margin-right:6px; }
 .termCursor { color:rgba(207,216,216,.6); margin-left:2px; }
+#terminalEnd { position:fixed; inset:0; z-index:21; background:#030405; color:#7dff8a; font:14px/1.8 "Courier New",monospace; display:none; flex-direction:column; align-items:center; justify-content:center; gap:26px; text-align:center; text-shadow:0 0 8px rgba(125,255,138,.35); }
+#terminalEnd.show { display:flex; }
+.termLine { letter-spacing:.08em; }
+#termAsk { display:none; flex-direction:column; align-items:center; gap:14px; font-size:16px; }
+#termAsk.show { display:flex; }
+.termBtn { background:none; border:1px solid rgba(125,255,138,.4); color:#7dff8a; font:14px "Courier New",monospace; padding:6px 14px; letter-spacing:.1em; cursor:pointer; }
+.termBtn:hover { background:rgba(125,255,138,.12); border-color:#7dff8a; }
 
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
 </style>
@@ -234,7 +241,17 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
 <audio id="bgMusic" preload="auto"></audio>
 <div id="whitePeak"></div>
-<button id="again">ПОВТОРИТЬ</button>
+
+<div id="terminalEnd">
+  <div id="termLines">
+    <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine1"></span></div>
+    <div class="termLine"><span class="termPrompt">&gt;</span> <span id="termLine2"></span><span class="termCursor blink">▋</span></div>
+  </div>
+  <div id="termAsk">
+    <span id="termAskText"></span>
+    <span><button id="btnYes" class="termBtn">[Y]</button> <button id="btnNo" class="termBtn">[N]</button></span>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -263,7 +280,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const pctEl = document.getElementById('pct');
   const intro = document.getElementById('intro');
   const startBtn = document.getElementById('start');
-  const againBtn = document.getElementById('again');
   const whitePeak = document.getElementById('whitePeak');
   const bandTitleText = bandTitle.querySelector('.bend');
   const messageTitleText = document.querySelector('#title .bend');
@@ -272,6 +288,18 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const BAND_CAP_FULL = 'СОЕДИНЕНИЕ С МИРОМ ПОТЕРЯНО';
   const TITLE_FULL = 'Возвращение';
   const CAP_FULL = 'СИГНАЛ СТАБИЛИЗИРОВАН';
+  const terminalEnd = document.getElementById('terminalEnd');
+  const termLine1 = document.getElementById('termLine1');
+  const termLine2 = document.getElementById('termLine2');
+  const termAsk = document.getElementById('termAsk');
+  const termAskText = document.getElementById('termAskText');
+  const btnYes = document.getElementById('btnYes');
+  const btnNo = document.getElementById('btnNo');
+  const LINE1_FULL = 'SYSTEM: SIGNAL LOST';
+  const LINE2_FULL = 'REBOOT SEQUENCE READY';
+  const ASK_FULL = 'Повторить?';
+  let lastTermLine1 = -1, lastTermLine2 = -1, lastAskCount = -1;
+  let termClosed = false;
   const BAND_TITLE_TEXT = 'СМЕРТЬ';
   const GLITCH_CHARS = '§#%&@*/\\|=+<>';
 
@@ -323,7 +351,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   let noiseBuffer = null;
-  function playCrackle(vol = 0.015) {
+  function playCrackle(vol = 0.015, hpFreq = 900) {
     if (!sfxCtx) return;
     if (!noiseBuffer) {
       noiseBuffer = sfxCtx.createBuffer(1, sfxCtx.sampleRate * 0.05, sfxCtx.sampleRate);
@@ -335,7 +363,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     src.buffer = noiseBuffer;
     src.playbackRate.value = 1;
     const hp = sfxCtx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 900;
+    hp.type = 'highpass'; hp.frequency.value = hpFreq;
     const g = sfxCtx.createGain();
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
@@ -647,6 +675,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     message.classList.remove('show');
     messageTitleText.textContent = '';
     captionTextEl.textContent = '';
+    terminalEnd.classList.remove('show');
+    termAsk.classList.remove('show');
+    termLine1.textContent = ''; termLine2.textContent = ''; termAskText.textContent = '';
+    btnYes.style.display = ''; btnNo.style.display = '';
+    lastTermLine1 = -1; lastTermLine2 = -1; lastAskCount = -1;
+    termClosed = false;
     progressWrap.style.opacity = pctEl.style.opacity = '0';
     progressBar.style.width = '0%';
     screen.style.transition = 'none';
@@ -656,7 +690,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     screen.style.opacity = '1';
     whitePeak.style.opacity = '0';
     whitePeak.style.transform = 'none';
-    againBtn.classList.remove('show');
     wctx.clearRect(0, 0, bandWavesCanvas.width, bandWavesCanvas.height);
     octx.clearRect(0, 0, oozeCanvas.width, oozeCanvas.height);
   }
@@ -829,7 +862,22 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     whitePeak.style.opacity = (peak * lineFade).toFixed(3);
     whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
 
-    if (s >= 21.4) againBtn.classList.add('show');
+    if (s >= 21.4) {
+      terminalEnd.classList.add('show');
+      const tt = s - 21.4;
+      const l1 = Math.min(LINE1_FULL.length, Math.floor(Math.max(0, tt - 0.2) / 0.05));
+      if (l1 !== lastTermLine1) { if (l1 > 0) playCrackle(0.02, 400); lastTermLine1 = l1; }
+      termLine1.textContent = LINE1_FULL.slice(0, l1);
+      const l2 = Math.max(0, Math.min(LINE2_FULL.length, Math.floor((tt - 1.4) / 0.04)));
+      if (l2 !== lastTermLine2) { if (l2 > 0) playCrackle(0.02, 400); lastTermLine2 = l2; }
+      termLine2.textContent = LINE2_FULL.slice(0, l2);
+      if (tt >= 2.6 && !termClosed) {
+        termAsk.classList.add('show');
+        const aq = Math.min(ASK_FULL.length, Math.floor((tt - 2.6) / 0.06));
+        if (aq !== lastAskCount) { if (aq > 0) playCrackle(0.02, 400); lastAskCount = aq; }
+        termAskText.textContent = ASK_FULL.slice(0, aq) + ' ';
+      }
+    }
 
     rafId = requestAnimationFrame(frame);
   }
@@ -849,8 +897,23 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
   }
 
+  function closeTerminal() {
+    try { window.close(); } catch (_) {}
+    termClosed = true;
+    btnYes.style.display = 'none'; btnNo.style.display = 'none';
+    termAsk.classList.add('show');
+    termAskText.textContent = 'СЕАНС ЗАВЕРШЁН. ВКЛАДКУ МОЖНО ЗАКРЫТЬ.';
+  }
+
   startBtn.addEventListener('click', () => { intro.classList.add('hide'); startRun(); });
-  againBtn.addEventListener('click', startRun);
+  btnYes.addEventListener('click', startRun);
+  btnNo.addEventListener('click', closeTerminal);
+  window.addEventListener('keydown', e => {
+    if (termClosed || !terminalEnd.classList.contains('show')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'y' || k === 'н') startRun();
+    else if (k === 'n' || k === 'т') closeTerminal();
+  });
   rafId = requestAnimationFrame(frame);
 })();
 </script>
