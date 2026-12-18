@@ -452,15 +452,16 @@ public class CrtDeathScreen extends Screen {
 
 	private void drawTerminal(DrawContext context, float t) {
 		context.fill(0, 0, width, height, 0xFF030405);
-		drawScanlines(context);
 		float local = t - TERM_START;
 		for (int i = 0; i < termLines.size(); i++) {
 			String txt = typedLine(i, local - lineStarts[i]);
-			int y = 36 + i * 24;
-			context.drawTextWithShadow(textRenderer, "> " + txt, 36, y, GREEN);
+			int y = 36 + i * 30;
+			context.drawTextWithShadow(textRenderer, ">", 36, y, 0xC8504A);
+			int textX = 36 + textRenderer.getWidth("> ") + 6;
+			context.drawTextWithShadow(textRenderer, txt, textX, y, GREEN);
 			if (i == termLines.size() - 1 && (ticks / 10) % 2 == 0) {
-				int cursorX = 36 + textRenderer.getWidth("> " + txt) + 4;
-				context.fill(cursorX, y, cursorX + 8, y + 12, 0xFF7DFF8A);
+				int cursorX = textX + textRenderer.getWidth(txt) + 4;
+				context.fill(cursorX, y, cursorX + 8, y + 12, 0xFFC9D8D8);
 			}
 		}
 		if (t >= askStart) {
@@ -494,12 +495,17 @@ public class CrtDeathScreen extends Screen {
 	}
 
 	private void drawAsk(DrawContext context, float t) {
-		int boxWidth = Math.min(420, width - 40);
-		int boxHeight = 116;
+		int textWidth = Math.max(textRenderer.getWidth(askLine1), textRenderer.getWidth(askLine2));
+		int boxWidth = Math.min(420, Math.max(300, textWidth + 60));
+		int boxHeight = 140;
 		int boxX = (width - boxWidth) / 2;
 		int boxY = (height - boxHeight) / 2;
-		context.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0xFF7DFF8A);
-		context.fill(boxX + 2, boxY + 2, boxX + boxWidth - 2, boxY + boxHeight - 2, 0xFF030405);
+		context.fill(boxX - 4, boxY - 4, boxX + boxWidth + 4, boxY + boxHeight + 4, 0x127DFF8A);
+		context.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0xFF030405);
+		context.fill(boxX, boxY, boxX + boxWidth, boxY + 1, 0x807DFF8A);
+		context.fill(boxX, boxY + boxHeight - 1, boxX + boxWidth, boxY + boxHeight, 0x807DFF8A);
+		context.fill(boxX, boxY, boxX + 1, boxY + boxHeight, 0x807DFF8A);
+		context.fill(boxX + boxWidth - 1, boxY, boxX + boxWidth, boxY + boxHeight, 0x807DFF8A);
 
 		String all = askLine1 + "\n" + askLine2;
 		int count = Math.min(all.length(), (int) Math.floor((t - askStart) / TYPE_CPS));
@@ -509,19 +515,30 @@ public class CrtDeathScreen extends Screen {
 			line2 = askLine2.substring(0, Math.min(askLine2.length(), count - askLine1.length() - 1));
 		}
 
-		int line1Y = boxY + 30;
-		int line2Y = boxY + 66;
-		context.drawCenteredTextWithShadow(textRenderer, line1, width / 2, line1Y, GREEN);
-		context.drawCenteredTextWithShadow(textRenderer, line2, width / 2, line2Y, GREEN);
+		context.drawCenteredTextWithShadow(textRenderer, line1, width / 2, boxY + 24, GREEN);
+		context.drawCenteredTextWithShadow(textRenderer, line2, width / 2, boxY + 52, GREEN);
 
-		yesX = width / 2 - textRenderer.getWidth(askLine1) / 2 - 8;
-		yesY = line1Y - 4;
-		yesWidth = textRenderer.getWidth(askLine1) + 16;
-		yesHeight = 20;
-		noX = width / 2 - textRenderer.getWidth(askLine2) / 2 - 8;
-		noY = line2Y - 4;
-		noWidth = textRenderer.getWidth(askLine2) + 16;
-		noHeight = 20;
+		int yesWidth = textRenderer.getWidth("[Y]") + 20;
+		int noWidth = textRenderer.getWidth("[N]") + 20;
+		int totalWidth = yesWidth + noWidth + 16;
+		int startX = width / 2 - totalWidth / 2;
+		yesX = startX;
+		yesY = boxY + 96;
+		yesHeight = 24;
+		noX = startX + yesWidth + 16;
+		noY = yesY;
+		noHeight = 24;
+		drawTermButton(context, yesX, yesY, yesWidth, yesHeight, "[Y]");
+		drawTermButton(context, noX, noY, noWidth, noHeight, "[N]");
+	}
+
+	private void drawTermButton(DrawContext context, int x, int y, int w, int h, String label) {
+		context.fill(x, y, x + w, y + h, 0xFF030405);
+		context.fill(x, y, x + w, y + 1, 0x807DFF8A);
+		context.fill(x, y + h - 1, x + w, y + h, 0x807DFF8A);
+		context.fill(x, y, x + 1, y + h, 0x807DFF8A);
+		context.fill(x + w - 1, y, x + w, y + h, 0x807DFF8A);
+		context.drawCenteredTextWithShadow(textRenderer, label, x + w / 2, y + 6, GREEN);
 	}
 
 	private boolean askReady() {
