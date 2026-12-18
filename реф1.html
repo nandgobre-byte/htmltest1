@@ -297,10 +297,21 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const termAskText = document.getElementById('termAskText');
   const btnYes = document.getElementById('btnYes');
   const btnNo = document.getElementById('btnNo');
-  const TERM_LINES = ['SYSTEM: SIGNAL LOST', 'MEM CHECK ... OK', 'AUDIO SUBSYS ... OK', 'REBOOT SEQUENCE READY', 'AWAITING OPERATOR INPUT'];
+  const TERM_LINES = [
+    { text: 'SYSTEM: SIGNAL LOST', check: false },
+    { text: 'MEM CHECK ... OK', check: true },
+    { text: 'AUDIO SUBSYS ... OK', check: true },
+    { text: 'REBOOT SEQUENCE READY', check: false },
+    { text: 'AWAITING OPERATOR INPUT', check: false }
+  ];
   const termLineEls = TERM_LINES.map((_, i) => document.getElementById('termLine' + i));
+  const lineDuration = line => line.check ? line.text.split(' ... ')[0].length * 0.03 + 2.6 : line.text.length * 0.03;
+  const lineStarts = [];
+  let termAcc = 0.2;
+  for (const line of TERM_LINES) { lineStarts.push(termAcc); termAcc += lineDuration(line) + 0.35; }
+  const TERM_DONE = termAcc;
   const ASK_FULL = 'Повторить?';
-  let lastTermCounts = TERM_LINES.map(() => -1);
+  let lastTermTexts = TERM_LINES.map(() => '');
   let lastAskCount = -1;
   let termClosed = false;
   const BAND_TITLE_TEXT = 'СМЕРТЬ';
@@ -682,7 +693,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     termAsk.classList.remove('show');
     termLineEls.forEach(el => { el.textContent = ''; }); termAskText.textContent = '';
     btnYes.style.display = ''; btnNo.style.display = '';
-    lastTermCounts = TERM_LINES.map(() => -1); lastAskCount = -1;
+    lastTermTexts = TERM_LINES.map(() => ''); lastAskCount = -1;
     termClosed = false;
     progressWrap.style.opacity = pctEl.style.opacity = '0';
     progressBar.style.width = '0%';
@@ -869,14 +880,30 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       terminalEnd.classList.add('show');
       const tt = s - 21.4;
       for (let i = 0; i < TERM_LINES.length; i++) {
-        const full = TERM_LINES[i];
-        const cnt = Math.max(0, Math.min(full.length, Math.floor((tt - (0.2 + i * 0.8)) / 0.03)));
-        if (cnt !== lastTermCounts[i]) { if (cnt > 0) playCrackle(0.02, 400); lastTermCounts[i] = cnt; }
-        termLineEls[i].textContent = full.slice(0, cnt);
+        const line = TERM_LINES[i];
+        const lt = tt - lineStarts[i];
+        let txt = '';
+        if (lt > 0) {
+          if (!line.check) {
+            txt = line.text.slice(0, Math.min(line.text.length, Math.floor(lt / 0.03)));
+          } else {
+            const label = line.text.split(' ... ')[0];
+            const labelCount = Math.min(label.length, Math.floor(lt / 0.03));
+            txt = label.slice(0, labelCount);
+            if (labelCount >= label.length) {
+              const dotT = lt - label.length * 0.03;
+              const dots = Math.min(3, Math.floor(dotT / 0.7));
+              txt += '.'.repeat(dots);
+              if (dots >= 3 && dotT >= 2.5) txt += ' OK';
+            }
+          }
+        }
+        if (txt !== lastTermTexts[i]) { if (txt.length > lastTermTexts[i].length) playCrackle(0.02, 400); lastTermTexts[i] = txt; }
+        termLineEls[i].textContent = txt;
       }
-      if (tt >= 4.6 && !termClosed) {
+      if (tt >= TERM_DONE + 0.3 && !termClosed) {
         termAsk.classList.add('show');
-        const aq = Math.min(ASK_FULL.length, Math.floor((tt - 4.6) / 0.06));
+        const aq = Math.min(ASK_FULL.length, Math.floor((tt - TERM_DONE - 0.3) / 0.06));
         if (aq !== lastAskCount) { if (aq > 0) playCrackle(0.02, 400); lastAskCount = aq; }
         termAskText.textContent = ASK_FULL.slice(0, aq) + ' ';
       }
