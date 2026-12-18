@@ -545,9 +545,17 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       windGain.gain.setTargetAtTime(wg, sfxCtx.currentTime, 0.4);
     }
     /* небо */
+    const dk = s < 11.4 ? s / 11.4 : Math.max(0, Math.min(1, 1 - (s - 14.2) / 2));
+    const mix = (a, b) => {
+      const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+      const r = Math.round(((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * dk);
+      const gg = Math.round(((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * dk);
+      const bb = Math.round((pa & 255) + ((pb & 255) - (pa & 255)) * dk);
+      return `rgb(${r},${gg},${bb})`;
+    };
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#0a1013'); sky.addColorStop(0.55, '#141f24');
-    sky.addColorStop(0.8, '#1c292f'); sky.addColorStop(1, '#24343a');
+    sky.addColorStop(0, mix('#0a1013', '#04070a')); sky.addColorStop(0.55, mix('#141f24', '#0a1216'));
+    sky.addColorStop(0.8, mix('#1c292f', '#0e181d')); sky.addColorStop(1, mix('#24343a', '#131f24'));
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
     /* звёзды */
