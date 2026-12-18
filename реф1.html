@@ -371,6 +371,18 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
+  function ensureWind() {
+    if (windSrc || !sfxCtx) return;
+    ensureNoise();
+    windSrc = sfxCtx.createBufferSource();
+    windSrc.buffer = noiseBuffer; windSrc.loop = true;
+    const lp = sfxCtx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 500;
+    windGain = sfxCtx.createGain();
+    windGain.gain.value = 0.0001;
+    windSrc.connect(lp); lp.connect(windGain); windGain.connect(sfxCtx.destination);
+    windSrc.start();
+  }
   function playCrackle(vol = 0.015, hpFreq = 900) {
     if (!sfxCtx) return;
     ensureNoise();
@@ -428,6 +440,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let meteor = null, nextMeteorAt = 9;
   let mouseNX = 0, mouseNY = 0, parX = 0, parY = 0;
   let wind = 0;
+  let windSrc = null, windGain = null;
   function buildForest() {
     farTrees = []; nearTrees = [];
     const baseFar = H * 0.72;
@@ -535,6 +548,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     parX += (mouseNX - parX) * 0.06;
     parY += (mouseNY - parY) * 0.06;
     wind = Math.sin(s * 0.13) * 0.6 + Math.sin(s * 0.37 + 1.7) * 0.4;
+    ensureWind();
+    if (windGain && sfxCtx) {
+      const wg = s < 16.8 ? 0.004 + Math.abs(wind) * 0.02 : 0.0001;
+      windGain.gain.setTargetAtTime(wg, sfxCtx.currentTime, 0.4);
+    }
     /* небо */
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#0a1013'); sky.addColorStop(0.55, '#141f24');
