@@ -441,6 +441,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let mouseNX = 0, mouseNY = 0, parX = 0, parY = 0;
   let wind = 0;
   let windSrc = null, windGain = null;
+  let cloud = null, nextCloudAt = 6;
   function buildForest() {
     farTrees = []; nearTrees = [];
     const baseFar = H * 0.72;
@@ -578,6 +579,28 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     ctx.fillStyle = 'rgba(150,175,185,.35)';
     ctx.beginPath(); ctx.arc(mx - H * 0.012, my + H * 0.008, H * 0.008, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(mx + H * 0.014, my - H * 0.012, H * 0.005, 0, Math.PI * 2); ctx.fill();
+
+    /* облака у луны */
+    if (!cloud && s >= nextCloudAt) {
+      cloud = { x: -W * 0.3, y: H * (0.10 + Math.random() * 0.14) };
+    }
+    if (cloud) {
+      cloud.x += dt * W * 0.12;
+      const cw = W * 0.22, ch = H * 0.07;
+      for (let i = 0; i < 4; i++) {
+        const cx = cloud.x + i * cw * 0.45;
+        const cy = cloud.y + Math.sin(i * 1.7) * ch * 0.4;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cw);
+        g.addColorStop(0, 'rgba(24,34,40,0.5)');
+        g.addColorStop(1, 'rgba(24,34,40,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - cw, cy - ch * 2, cw * 2, ch * 4);
+      }
+      if (cloud.x > W * 1.2) {
+        cloud = null;
+        nextCloudAt = s + 10 + Math.random() * 15;
+      }
+    }
 
     /* падающая звезда */
     if (!meteor && s >= nextMeteorAt) {
@@ -743,6 +766,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     nextGlitchAt = 5.6;
     meteor = null;
     nextMeteorAt = 9;
+    cloud = null;
+    nextCloudAt = 6;
     lastPct = 0;
     if (glitchTimer) { clearTimeout(glitchTimer); glitchTimer = null; }
     bandTitle.classList.remove('glitching');
