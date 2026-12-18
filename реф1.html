@@ -84,9 +84,7 @@ html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#0507
 @keyframes introBlink { 0%,100%{opacity:.85} 47%{opacity:.85} 48%{opacity:.25} 52%{opacity:.85} 78%{opacity:.5} 80%{opacity:.85} }
 #intro::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0px, rgba(0,0,0,.25) 1px, transparent 1px, transparent 3px); pointer-events:none; }
 #intro::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.6) 100%); pointer-events:none; }
-#introNoise { position:absolute; inset:0; width:100%; height:100%; opacity:.05; image-rendering:pixelated; pointer-events:none; z-index:1; }
-#introGhost { position:absolute; inset:0; display:grid; place-items:center; font:700 clamp(60px,12vw,160px) Arial,sans-serif; letter-spacing:.2em; color:rgba(200,80,74,.05); filter:blur(2px); z-index:0; pointer-events:none; animation:ghostGlitch 9s steps(1) infinite; }
-@keyframes ghostGlitch { 0%,92%,100%{transform:none;opacity:1} 93%{transform:translate(6px,-2px);opacity:.7} 94%{transform:translate(-4px,2px);opacity:1} 95%{transform:none} }
+#introNoise { position:absolute; inset:0; width:100%; height:100%; opacity:.015; image-rendering:pixelated; pointer-events:none; z-index:1; }
 #introInner { position:relative; z-index:2; }
 #introStatus { font:12px "Courier New",monospace; color:rgba(207,216,216,.6); letter-spacing:.2em; }
 #start { border:1px solid rgba(200,80,74,.45); color:#d8dede; background:rgba(200,80,74,.04); padding:12px 26px; }
@@ -235,7 +233,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     </div>
   </div>
   <div id="intro">
-    <div id="introGhost">NO SIGNAL</div>
     <canvas id="introNoise"></canvas>
     <div id="introInner">
       <div id="introTitle">СИГНАЛ ПОТЕРЯН</div>
