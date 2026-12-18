@@ -365,13 +365,31 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   let noiseBuffer = null;
+  function ensureNoise() {
+    if (noiseBuffer || !sfxCtx) return;
+    noiseBuffer = sfxCtx.createBuffer(1, sfxCtx.sampleRate, sfxCtx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  function playStatic(dur = 0.8, vol = 0.05) {
+    if (!sfxCtx) return;
+    ensureNoise();
+    const t = sfxCtx.currentTime;
+    const src = sfxCtx.createBufferSource();
+    src.buffer = noiseBuffer; src.loop = true;
+    const bp = sfxCtx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.6;
+    const g = sfxCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.15);
+    g.gain.setValueAtTime(vol, t + dur - 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(sfxCtx.destination);
+    src.start(t); src.stop(t + dur + 0.05);
+  }
   function playCrackle(vol = 0.015, hpFreq = 900) {
     if (!sfxCtx) return;
-    if (!noiseBuffer) {
-      noiseBuffer = sfxCtx.createBuffer(1, sfxCtx.sampleRate * 0.05, sfxCtx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
+    ensureNoise();
     const t = sfxCtx.currentTime;
     const src = sfxCtx.createBufferSource();
     src.buffer = noiseBuffer;
@@ -912,6 +930,48 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     rafId = requestAnimationFrame(frame);
   }
 
+  let powerOnStartMs = null;
+  function beginPowerOn() {
+    resetState();
+    cancelAnimationFrame(rafId);
+    powerOnStartMs = null;
+    whitePeak.style.opacity = '0';
+    whitePeak.style.transform = 'none';
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      sfxCtx = sfxCtx || new AC();
+      if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+    }
+    playStatic(1.0, 0.05);
+    rafId = requestAnimationFrame(powerOnFrame);
+  }
+  function powerOnFrame(nowMs) {
+    if (powerOnStartMs === null) powerOnStartMs = nowMs;
+    const t = (nowMs - powerOnStartMs) / 1000;
+    const easeOut = u => 1 - (1 - u) * (1 - u);
+    let sx = 0.02, sy = 0.004, op = 1;
+    if (t < 0.15) {
+      const u = t / 0.15; sx = 0.02 + u * 0.02; op = u;
+    } else if (t < 0.4) {
+      const u = (t - 0.15) / 0.25; sx = 0.04 + easeOut(u) * 0.96;
+    } else if (t < 0.75) {
+      const u = (t - 0.4) / 0.35; sx = 1; sy = 0.004 + easeOut(u) * 0.996;
+    } else {
+      const u = Math.min(1, (t - 0.75) / 0.35); sx = 1; sy = 1; op = 1 - u;
+      if (u >= 1) {
+        whitePeak.style.opacity = '0';
+        whitePeak.style.transform = 'none';
+        powerOnStartMs = null;
+        startRun();
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+    }
+    whitePeak.style.opacity = op.toFixed(3);
+    whitePeak.style.transform = `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    rafId = requestAnimationFrame(powerOnFrame);
+  }
+
   function startRun() {
     resetState();
     runStartMs = performance.now();
@@ -935,13 +995,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     termAskText.textContent = 'СЕАНС ЗАВЕРШЁН. ВКЛАДКУ МОЖНО ЗАКРЫТЬ.';
   }
 
-  startBtn.addEventListener('click', () => { intro.classList.add('hide'); startRun(); });
-  btnYes.addEventListener('click', startRun);
+  startBtn.addEventListener('click', () => { intro.classList.add('hide'); beginPowerOn(); });
+  btnYes.addEventListener('click', beginPowerOn);
   btnNo.addEventListener('click', closeTerminal);
   window.addEventListener('keydown', e => {
     if (termClosed || !terminalEnd.classList.contains('show')) return;
     const k = e.key.toLowerCase();
-    if (k === 'y' || k === 'н') startRun();
+    if (k === 'y' || k === 'н') beginPowerOn();
     else if (k === 'n' || k === 'т') closeTerminal();
   });
   rafId = requestAnimationFrame(frame);
