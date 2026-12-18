@@ -848,32 +848,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
     if (s >= 4.0 && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
-    /* сигнальные помехи */
-    if (s >= 3.0 && s < 16.0) {
-      if (s >= nextInterferenceAt) {
-        interferenceEnd = s + 0.35 + Math.random() * 0.5;
-        nextInterferenceAt = s + 5 + Math.random() * 6;
-        playStatic(0.45, 0.04);
-        beatEnv = Math.max(beatEnv, 0.25);
-      }
-      if (s < interferenceEnd) {
-        interferenceActive = true;
-        beatEnv = Math.max(beatEnv, 0.3);
-        const bandY = Math.random() * 70;
-        const bandH = 8 + Math.random() * 22;
-        screen.style.clipPath = `polygon(0 ${bandY.toFixed(1)}%, 100% ${(bandY + Math.random() * 6).toFixed(1)}%, 100% ${(bandY + bandH).toFixed(1)}%, 0 ${(bandY + bandH + Math.random() * 6).toFixed(1)}%)`;
-        screen.style.transform = `translate(${(Math.random() * 2 - 1) * 18}px, 0) scale(${scale.toFixed(4)})`;
-        screen.style.filter = `contrast(${(1.4 + Math.random() * 0.4).toFixed(2)}) brightness(${(1.2 + Math.random() * 0.3).toFixed(2)})`;
-      } else if (interferenceActive) {
-        interferenceActive = false;
-        screen.style.clipPath = 'none';
-      }
-    }
-    if (s >= 16.0 && interferenceActive) {
-      interferenceActive = false;
-      screen.style.clipPath = 'none';
-    }
-
     if (s >= 16.8 && s < 21.0) startHum();
     if (s >= 21.0) stopHum();
     const zoomT = s >= 16.8 ? Math.min(1, (s - 16.8) / 4.4) : 0;
@@ -913,6 +887,32 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
         screen.style.clipPath = 'none';
       }
     } else if (zoomT >= 1) {
+      screen.style.clipPath = 'none';
+    }
+
+    /* сигнальные помехи */
+    if (s >= 3.0 && s < 16.0) {
+      if (s >= nextInterferenceAt) {
+        interferenceEnd = s + 0.35 + Math.random() * 0.5;
+        nextInterferenceAt = s + 5 + Math.random() * 6;
+        playStatic(0.45, 0.04);
+        beatEnv = Math.max(beatEnv, 0.25);
+      }
+      if (s < interferenceEnd) {
+        interferenceActive = true;
+        beatEnv = Math.max(beatEnv, 0.3);
+        const bandY = Math.random() * 70;
+        const bandH = 8 + Math.random() * 22;
+        screen.style.clipPath = `polygon(0 ${bandY.toFixed(1)}%, 100% ${(bandY + Math.random() * 6).toFixed(1)}%, 100% ${(bandY + bandH).toFixed(1)}%, 0 ${(bandY + bandH + Math.random() * 6).toFixed(1)}%)`;
+        screen.style.transform = `translate(${(Math.random() * 2 - 1) * 18}px, 0) scale(${scale.toFixed(4)})`;
+        screen.style.filter = `contrast(${(1.4 + Math.random() * 0.4).toFixed(2)}) brightness(${(1.2 + Math.random() * 0.3).toFixed(2)})`;
+      } else if (interferenceActive) {
+        interferenceActive = false;
+        screen.style.clipPath = 'none';
+      }
+    }
+    if (s >= 16.0 && interferenceActive) {
+      interferenceActive = false;
       screen.style.clipPath = 'none';
     }
 
