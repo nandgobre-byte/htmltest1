@@ -1,0 +1,11 @@
+{
+	"death_music": {
+		"category": "music",
+		"sounds": [
+			{
+				"name": "crtdeath:death_music",
+				"stream": true
+			}
+		]
+	}
+}

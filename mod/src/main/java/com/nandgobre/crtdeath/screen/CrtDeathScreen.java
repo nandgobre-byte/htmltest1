@@ -4,10 +4,13 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.MessageScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -15,6 +18,7 @@ import java.util.List;
 import java.util.Random;
 
 public class CrtDeathScreen extends Screen {
+	private static final Identifier DEATH_MUSIC_ID = Identifier.of("crtdeath", "death_music");
 	private static final float TYPE_CPS = 0.025f;
 	private static final float DOT_GAP = 0.4f;
 	private static final float OK_PAUSE = 0.25f;
@@ -46,6 +50,8 @@ public class CrtDeathScreen extends Screen {
 	private int noY;
 	private int noWidth;
 	private int noHeight;
+	private PositionedSoundInstance musicInstance;
+	private boolean musicStarted;
 
 	private enum Phase {
 		DEATH,
@@ -64,6 +70,37 @@ public class CrtDeathScreen extends Screen {
 			score = Integer.toString(client.player.getScore());
 		}
 		rebuildTimeline();
+		startMusic();
+	}
+
+	private void startMusic() {
+		if (musicStarted || client == null) {
+			return;
+		}
+		musicStarted = true;
+		musicInstance = new PositionedSoundInstance(
+			DEATH_MUSIC_ID,
+			SoundCategory.MUSIC,
+			0.85f,
+			1.0f,
+			SoundInstance.createRandom(),
+			false,
+			0,
+			SoundInstance.AttenuationType.NONE,
+			0,
+			0,
+			0,
+			true
+		);
+		client.getSoundManager().play(musicInstance);
+	}
+
+	@Override
+	public void removed() {
+		if (musicInstance != null && client != null) {
+			client.getSoundManager().stop(musicInstance);
+		}
+		super.removed();
 	}
 
 	private void rebuildTimeline() {
