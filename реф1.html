@@ -589,7 +589,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     drawNoise();
     if (s < 0.35) drawNoise(0.35 * (1 - s / 0.35));
-    if (interferenceActive) drawNoise(0.15);
+    const noiseT = s - 6.0;
+    if (noiseT > 0 && noiseT < 0.8) {
+      const a = Math.max(0, Math.min(1, noiseT / 0.25, (0.8 - noiseT) / 0.25));
+      drawNoise(0.18 * a);
+    }
   }
 
   /* ---------- band waves ---------- */
@@ -666,7 +670,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let lastBeatBucket = -1, beatEnv = 0, nextGlitchAt = 5.6, lastPct = 0, glitchTimer = null;
   let firstBeatDone = false;
   let lastBandCapCount = -1, lastTitleCount = -1, lastCapCount = -1;
-  let nextInterferenceAt = 6.0, interferenceEnd = 0, interferenceActive = false;
 
   function resetState() {
     musicPlayedThisRun = false;
@@ -674,9 +677,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     lastBandCapCount = -1;
     lastTitleCount = -1;
     lastCapCount = -1;
-    nextInterferenceAt = 5.5 + Math.random() * 3;
-    interferenceEnd = 0;
-    interferenceActive = false;
     stopHum();
     lastBeatBucket = -1;
     beatEnv = 0;
@@ -873,17 +873,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       }
     } else if (zoomT >= 1) {
       screen.style.clipPath = 'none';
-    }
-
-    /* сигнальные помехи: только наложение шума */
-    if (s >= 3.0 && s < 16.0) {
-      if (s >= nextInterferenceAt) {
-        interferenceEnd = s + 0.35 + Math.random() * 0.5;
-        nextInterferenceAt = s + 5 + Math.random() * 6;
-      }
-      interferenceActive = s < interferenceEnd;
-    } else {
-      interferenceActive = false;
     }
 
     /* виньетка в такт */
