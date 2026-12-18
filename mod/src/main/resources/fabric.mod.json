@@ -3,7 +3,7 @@
 	"id": "crtdeath",
 	"version": "${version}",
 	"name": "CRT Death Screen",
-	"description": "Client-side CRT terminal death screen.",
+	"description": "Client-side CRT death screen rendered by WebGUI.",
 	"authors": [
 		"nandgobre-byte"
 	],
@@ -21,8 +21,10 @@
 		}
 	],
 	"depends": {
-		"fabricloader": ">=0.20.1",
+		"fabricloader": ">=0.19.3",
 		"minecraft": "1.21.1",
-		"java": ">=21"
+		"java": ">=21",
+		"fabric-api": "*",
+		"webgui": ">=1.8.0"
 	}
 }
