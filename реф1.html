@@ -322,6 +322,62 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     osc.start(t); osc.stop(t + 0.24);
   }
 
+  let noiseBuffer = null;
+  function playCrackle(vol = 0.025) {
+    if (!sfxCtx) return;
+    if (!noiseBuffer) {
+      noiseBuffer = sfxCtx.createBuffer(1, sfxCtx.sampleRate * 0.05, sfxCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const t = sfxCtx.currentTime;
+    const src = sfxCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    src.playbackRate.value = 0.8 + Math.random() * 0.6;
+    const hp = sfxCtx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 900;
+    const g = sfxCtx.createGain();
+    g.gain.setValueAtTime(vol * (0.6 + Math.random() * 0.8), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+    src.connect(hp); hp.connect(g); g.connect(sfxCtx.destination);
+    src.start(t); src.stop(t + 0.05);
+  }
+
+  let humNodes = null;
+  function distortionCurve(amount) {
+    const n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = Math.tanh(x * amount); }
+    return curve;
+  }
+  function startHum() {
+    if (!sfxCtx || humNodes) return;
+    const t = sfxCtx.currentTime;
+    const osc1 = sfxCtx.createOscillator(); osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(45, t); osc1.frequency.linearRampToValueAtTime(65, t + 4);
+    const osc2 = sfxCtx.createOscillator(); osc2.type = 'sawtooth';
+    osc2.frequency.setValueAtTime(45.7, t); osc2.frequency.linearRampToValueAtTime(66, t + 4);
+    const sub = sfxCtx.createOscillator(); sub.type = 'sine';
+    sub.frequency.setValueAtTime(30, t); sub.frequency.linearRampToValueAtTime(40, t + 4);
+    const shaper = sfxCtx.createWaveShaper(); shaper.curve = distortionCurve(60); shaper.oversample = '2x';
+    const lp = sfxCtx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(1200, t + 4);
+    const g = sfxCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 3.5);
+    osc1.connect(shaper); osc2.connect(shaper); sub.connect(lp);
+    shaper.connect(lp); lp.connect(g); g.connect(sfxCtx.destination);
+    osc1.start(t); osc2.start(t); sub.start(t);
+    humNodes = { osc1, osc2, sub, g };
+  }
+  function stopHum() {
+    if (!humNodes || !sfxCtx) return;
+    const t = sfxCtx.currentTime;
+    const nodes = humNodes; humNodes = null;
+    nodes.g.gain.cancelScheduledValues(t);
+    nodes.g.gain.setValueAtTime(Math.max(0.0001, nodes.g.gain.value), t);
+    nodes.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    setTimeout(() => { try { nodes.osc1.stop(); nodes.osc2.stop(); nodes.sub.stop(); } catch (_) {} }, 500);
+  }
+
   /* ---------- scene data ---------- */
   let W = 0, H = 0, flakes = [], farTrees = [], nearTrees = [], stars = [];
   let lightning = 0;
@@ -564,10 +620,15 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let runStartMs = null, lastNowMs = null, rafId = null, musicPlayedThisRun = false;
   let lastBeatBucket = -1, beatEnv = 0, nextGlitchAt = 5.6, lastPct = 0, glitchTimer = null;
   let firstBeatDone = false;
+  let lastBandCapCount = -1, lastTitleCount = -1, lastCapCount = -1;
 
   function resetState() {
     musicPlayedThisRun = false;
     firstBeatDone = false;
+    lastBandCapCount = -1;
+    lastTitleCount = -1;
+    lastCapCount = -1;
+    stopHum();
     lastBeatBucket = -1;
     beatEnv = 0;
     nextGlitchAt = 5.6;
@@ -663,7 +724,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 11.4 && s < 14.2) {
       bandCaption.style.opacity = bandLoad.style.opacity = bandPercent.style.opacity = '1';
       const bt = s - 11.4;
-      bandCaptionTextEl.textContent = BAND_CAP_FULL.slice(0, Math.max(0, Math.min(BAND_CAP_FULL.length, Math.floor(bt / 0.03))));
+      const bc = Math.max(0, Math.min(BAND_CAP_FULL.length, Math.floor(bt / 0.03)));
+      if (bc !== lastBandCapCount) { if (bc > 0) playCrackle(); lastBandCapCount = bc; }
+      bandCaptionTextEl.textContent = BAND_CAP_FULL.slice(0, bc);
       const pct = Math.round(jerkyProgress((s - 11.4) / 2.4) * 100);
       bandProgress.style.width = pct + '%';
       bandPercent.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(pct)} ${pct}%`;
@@ -689,8 +752,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     if (s >= 15.3) {
       const tt = s - 15.3;
-      messageTitleText.textContent = TITLE_FULL.slice(0, Math.min(TITLE_FULL.length, Math.floor(tt / 0.045)));
+      const tc = Math.min(TITLE_FULL.length, Math.floor(tt / 0.045));
+      if (tc !== lastTitleCount) { if (tc > 0) playCrackle(); lastTitleCount = tc; }
+      messageTitleText.textContent = TITLE_FULL.slice(0, tc);
       const capCount = Math.max(0, Math.min(CAP_FULL.length, Math.floor((tt - 0.65) / 0.025)));
+      if (capCount !== lastCapCount) { if (capCount > 0) playCrackle(); lastCapCount = capCount; }
       captionTextEl.textContent = CAP_FULL.slice(0, capCount);
     }
 
@@ -713,6 +779,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
     if (s >= 4.0 && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
+    if (s >= 16.8) startHum();
+    if (s >= 20.4) stopHum();
     const zoomT = s >= 16.8 ? Math.min(1, (s - 16.8) / 4.4) : 0;
     const zoomE = easeInOut(zoomT);
     const scale = 1 + beatEnv * 0.014 + zoomE * 0.45;
