@@ -82,6 +82,16 @@ html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#0507
 #introInner { display:flex; flex-direction:column; align-items:center; gap:26px; }
 #introTitle { font:10px Arial,sans-serif; letter-spacing:.5em; padding-left:.5em; color:rgba(200,80,74,.75); animation:introBlink 2.6s steps(1) infinite; }
 @keyframes introBlink { 0%,100%{opacity:.85} 47%{opacity:.85} 48%{opacity:.25} 52%{opacity:.85} 78%{opacity:.5} 80%{opacity:.85} }
+#intro::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0px, rgba(0,0,0,.25) 1px, transparent 1px, transparent 3px); pointer-events:none; }
+#intro::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.6) 100%); pointer-events:none; }
+#introNoise { position:absolute; inset:0; width:100%; height:100%; opacity:.05; image-rendering:pixelated; pointer-events:none; z-index:1; }
+#introGhost { position:absolute; inset:0; display:grid; place-items:center; font:700 clamp(60px,12vw,160px) Arial,sans-serif; letter-spacing:.2em; color:rgba(200,80,74,.05); filter:blur(2px); z-index:0; pointer-events:none; animation:ghostGlitch 9s steps(1) infinite; }
+@keyframes ghostGlitch { 0%,92%,100%{transform:none;opacity:1} 93%{transform:translate(6px,-2px);opacity:.7} 94%{transform:translate(-4px,2px);opacity:1} 95%{transform:none} }
+#introInner { position:relative; z-index:2; }
+#introStatus { font:12px "Courier New",monospace; color:rgba(207,216,216,.6); letter-spacing:.2em; }
+#start { border:1px solid rgba(200,80,74,.45); color:#d8dede; background:rgba(200,80,74,.04); padding:12px 26px; }
+#start:hover { border-color:rgba(230,110,100,.9); box-shadow:0 0 18px rgba(200,80,74,.25); color:#fff; }
+#start .termPrompt { margin-right:10px; }
 button { padding:13px 30px; border:1px solid rgba(195,210,210,.35); background:rgba(180,200,200,.035); color:#cbd1d1; font:10px Arial,sans-serif; letter-spacing:.28em; cursor:pointer; transition:all .25s ease; }
 button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.09); box-shadow:0 0 18px rgba(190,220,225,.14); color:#e8eeee; }
 #again { position:fixed; right:22px; bottom:18px; z-index:20; opacity:0; pointer-events:none; padding:9px 13px; font-size:9px; }
@@ -225,9 +235,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     </div>
   </div>
   <div id="intro">
+    <div id="introGhost">NO SIGNAL</div>
+    <canvas id="introNoise"></canvas>
     <div id="introInner">
       <div id="introTitle">СИГНАЛ ПОТЕРЯН</div>
-      <button id="start">НАЧАТЬ</button>
+      <div id="introStatus"><span class="termPrompt blink">&gt;</span> <span id="introStatusText"></span><span class="termCursor blink">▋</span></div>
+      <button id="start"><span class="termPrompt blink">&gt;</span> [ НАЧАТЬ ]</button>
     </div>
   </div>
 </div>
@@ -1003,7 +1016,37 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     termAskText.textContent = 'СЕАНС ЗАВЕРШЁН. ВКЛАДКУ МОЖНО ЗАКРЫТЬ.';
   }
 
-  startBtn.addEventListener('click', () => { intro.classList.add('hide'); startRun(); });
+  const introNoise = document.getElementById('introNoise');
+  const ictx = introNoise.getContext('2d');
+  introNoise.width = 160; introNoise.height = 90;
+  const introNoiseTimer = setInterval(() => {
+    const img = ictx.createImageData(160, 90);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255 | 0;
+      img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
+    }
+    ictx.putImageData(img, 0, 0);
+  }, 100);
+  const introStatusText = document.getElementById('introStatusText');
+  const INTRO_STATUS = 'ОЖИДАНИЕ СИГНАЛА';
+  let introChar = 0;
+  setTimeout(() => {
+    const timer = setInterval(() => {
+      introChar++;
+      introStatusText.textContent = INTRO_STATUS.slice(0, introChar);
+      if (introChar >= INTRO_STATUS.length) clearInterval(timer);
+    }, 45);
+  }, 600);
+  startBtn.addEventListener('mouseenter', () => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      sfxCtx = sfxCtx || new AC();
+      if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+      playCrackle(0.008, 1200);
+    } catch (_) {}
+  });
+  startBtn.addEventListener('click', () => { intro.classList.add('hide'); clearInterval(introNoiseTimer); startRun(); });
   btnYes.addEventListener('click', startRun);
   btnNo.addEventListener('click', closeTerminal);
   window.addEventListener('keydown', e => {
