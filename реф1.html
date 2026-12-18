@@ -306,7 +306,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const btnNo = document.getElementById('btnNo');
   const DEATH_CAUSE = 'ПАДЕНИЕ';
   const DEATH_SCORE = 123;
-  const TYPE_CPS = 0.015, DOT_GAP = 0.25, OK_PAUSE = 0.5, LINE_GAP = 0.15;
+  const TYPE_CPS = 0.025, DOT_GAP = 0.4, OK_PAUSE = 0.25, LINE_GAP = 0.25;
   const TERM_LINES = [
     { text: 'SYSTEM: SIGNAL LOST', check: false },
     { text: 'CAUSE: ' + DEATH_CAUSE, check: false },
@@ -995,7 +995,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       }
       if (tt >= TERM_DONE + 0.3 && !termClosed) {
         termAsk.classList.add('show');
-        const aq = Math.min(ASK_FULL.length, Math.floor((tt - TERM_DONE - 0.3) / 0.03));
+        const aq = Math.min(ASK_FULL.length, Math.floor((tt - TERM_DONE - 0.3) / TYPE_CPS));
         if (aq !== lastAskCount) { if (aq > 0) playCrackle(0.014, 400); lastAskCount = aq; }
         termAskText.textContent = ASK_FULL.slice(0, aq) + ' ';
       }
