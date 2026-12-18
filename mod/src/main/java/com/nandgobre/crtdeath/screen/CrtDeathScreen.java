@@ -256,6 +256,10 @@ public class CrtDeathScreen extends Screen {
 	}
 
 	@Override
+	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+	}
+
+	@Override
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 		float t = ticks / 20.0f;
 		if (phase == Phase.DEATH) {
