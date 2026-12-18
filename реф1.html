@@ -9,7 +9,7 @@
 * { box-sizing: border-box; }
 html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#050708; color:#d5d8d8; font-family:Georgia,"Times New Roman",serif; }
 
-#screen { position:fixed; inset:0; overflow:hidden; background:#111719; transform-origin:50% 50%; will-change:transform,filter; }
+#screen { position:fixed; inset:0; overflow:hidden; background:#111719; transform-origin:50% 50%; will-change:transform,filter; border-radius:clamp(18px,3vw,42px); }
 #world { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; }
 
 /* ---------- CRT ---------- */
@@ -179,6 +179,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 #bandPercent { color:rgba(190,205,204,.42); font:8px Arial,sans-serif; letter-spacing:.24em; opacity:0; transition:opacity .45s ease, color .12s ease; }
 #bandPercent.jump { color:rgba(230,110,100,.85); }
 
+#bandLoad, #progressWrap { display:none; }
+
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
 </style>
 </head>
@@ -188,6 +190,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     <filter id="brushGrunge" x="-15%" y="-25%" width="130%" height="150%">
       <feTurbulence type="fractalNoise" baseFrequency="0.045 0.16" numOctaves="3" seed="17" result="noise"/>
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="crtWobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.028" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </defs>
 </svg>
@@ -205,7 +211,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       </div>
       <div id="bandCaption">СОЕДИНЕНИЕ С МИРОМ ПОТЕРЯНО</div>
       <div id="bandLoad"><i id="bandProgress"></i></div>
-      <div id="bandPercent">ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · 0%</div>
+      <div id="bandPercent">ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · [░░░░░░░░░░░░] 0%</div>
     </div>
   </div>
   <div id="ui">
@@ -213,7 +219,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       <div id="title"><span class="bend">Возвращение</span></div>
       <div id="caption">СИГНАЛ СТАБИЛИЗИРОВАН</div>
       <div id="progressWrap"><div id="progress"></div></div>
-      <div id="pct">ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · 0%</div>
+      <div id="pct">ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · [░░░░░░░░░░░░] 0%</div>
     </div>
   </div>
   <div id="flicker"></div>
@@ -258,6 +264,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const startBtn = document.getElementById('start');
   const againBtn = document.getElementById('again');
   const whitePeak = document.getElementById('whitePeak');
+  const wobbleTurbulence = document.querySelector('#crtWobble feTurbulence');
   const bandTitleText = bandTitle.querySelector('.bend');
   const BAND_TITLE_TEXT = 'СМЕРТЬ';
   const GLITCH_CHARS = '§#%&@*/\\|=+<>';
@@ -280,13 +287,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
   function tentacleEase(p) {
     const t = Math.max(0, Math.min(1, p));
-    if (t < 0.5) {
-      const u = t / 0.5;
-      return 0.3 * (u * u * (3 - 2 * u));
-    }
-    if (t < 0.68) return 0.3 + ((t - 0.5) / 0.18) * 0.06;
-    const u = (t - 0.68) / 0.32;
-    return 0.36 + 0.64 * Math.pow(u, 2.2);
+    return Math.pow(t, 3);
+  }
+  function terminalBar(pct, width = 12) {
+    const filled = Math.round((pct / 100) * width);
+    return '[' + '█'.repeat(filled) + '░'.repeat(width - filled) + ']';
   }
   const easeInOut = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
   const easeIn = t => t * t;
@@ -575,7 +580,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     progressBar.style.width = '0%';
     screen.style.transition = 'none';
     screen.style.transform = 'none';
-    screen.style.filter = 'none';
+    screen.style.filter = 'url(#crtWobble)';
     screen.style.clipPath = 'none';
     screen.style.opacity = '1';
     whitePeak.style.opacity = '0';
@@ -648,7 +653,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       bandCaption.style.opacity = bandLoad.style.opacity = bandPercent.style.opacity = '1';
       const pct = Math.round(jerkyProgress((s - 11.4) / 2.4) * 100);
       bandProgress.style.width = pct + '%';
-      bandPercent.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${pct}%`;
+      bandPercent.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(pct)} ${pct}%`;
       if (pct - lastPct >= 7) {
         bandPercent.classList.add('jump');
         setTimeout(() => bandPercent.classList.remove('jump'), 140);
@@ -661,7 +666,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       progressWrap.style.opacity = pctEl.style.opacity = '1';
       const pct = Math.round(jerkyProgress((s - 15.3) / 1.5) * 100);
       progressBar.style.width = pct + '%';
-      pctEl.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${pct}%`;
+      pctEl.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(pct)} ${pct}%`;
       if (pct - lastPct >= 7) {
         pctEl.classList.add('jump'); pctEl.style.color = 'rgba(230,110,100,.85)';
         setTimeout(() => { pctEl.classList.remove('jump'); pctEl.style.color = ''; }, 140);
@@ -698,7 +703,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const lineFade = s >= 21.0 ? Math.max(0, 1 - (s - 21.0) / 0.4) : 1;
     screen.style.opacity = s >= 20.4 ? '0' : '1';
     screen.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${scale.toFixed(4)})`;
-    screen.style.filter = zoomE > 0 ? `blur(${(zoomE * 2.6).toFixed(2)}px) brightness(${(1 + zoomE * 0.7).toFixed(3)})` : 'none';
+    screen.style.filter = zoomE > 0 ? `url(#crtWobble) blur(${(zoomE * 2.6).toFixed(2)}px) brightness(${(1 + zoomE * 0.7).toFixed(3)})` : 'url(#crtWobble)';
 
     /* глитчи всего, кроме засвета, во время засветления */
     if (zoomT > 0 && zoomT < 1) {
@@ -713,7 +718,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
         `translate(${(sx + sx2).toFixed(1)}px,${(sy + sy2).toFixed(1)}px) ` +
         `scale(${scale.toFixed(4)}) skewX(${skew.toFixed(2)}deg)`;
       screen.style.filter =
-        `blur(${(zoomE * 2.6 + (strong ? Math.random() * 2.2 * g : 0)).toFixed(2)}px) ` +
+        `url(#crtWobble) blur(${(zoomE * 2.6 + (strong ? Math.random() * 2.2 * g : 0)).toFixed(2)}px) ` +
         `brightness(${(1 + zoomE * 0.7).toFixed(3)}) ` +
         `contrast(${(1 + (strong ? Math.random() * 0.35 * g : 0)).toFixed(3)}) ` +
         `hue-rotate(${hue.toFixed(1)}deg)`;
@@ -727,6 +732,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     } else if (zoomT >= 1) {
       screen.style.clipPath = 'none';
     }
+
+    if (wobbleTurbulence && Math.random() < 0.08) wobbleTurbulence.setAttribute('seed', (Math.random() * 100) | 0);
 
     /* виньетка в такт */
     vignettePulse.style.opacity = (beatEnv * 0.55).toFixed(3);
