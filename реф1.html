@@ -35,11 +35,6 @@ html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#0507
   animation:roll 5.5s linear infinite;
 }
 @keyframes roll { to { top:126%; } }
-#flicker { position:absolute; inset:0; z-index:8; pointer-events:none; background:#b8c4c8; opacity:.02; animation:flick 4.2s steps(1) infinite; }
-@keyframes flick {
-  0%{opacity:.02} 12%{opacity:.05} 13%{opacity:.014} 38%{opacity:.03}
-  52%{opacity:.06} 53%{opacity:.02} 77%{opacity:.04} 100%{opacity:.02}
-}
 #vignettePulse {
   position:absolute; inset:0; z-index:7; pointer-events:none; opacity:0;
   background:radial-gradient(ellipse at 50% 50%, transparent 44%, rgba(150,25,22,.6) 128%);
@@ -172,8 +167,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
 #bandCaption, #bandLoad, #bandPercent { position:relative; z-index:5; }
 #bandCaption { opacity:0; color:rgba(190,198,197,.56); font:9px Arial,sans-serif; letter-spacing:.34em; transition:opacity .45s ease; }
-#bandText.visible #bandCaption { animation:captionFlicker 3.4s steps(1) infinite; }
-@keyframes captionFlicker { 0%,100%{opacity:1} 31%{opacity:1} 32%{opacity:.45} 34%{opacity:1} 68%{opacity:.7} 70%{opacity:1} }
 #bandLoad { width:min(240px,45vw); height:2px; margin-top:8px; background:rgba(190,205,204,.16); opacity:0; transition:opacity .45s ease; overflow:visible; }
 #bandLoad i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#7e8a89,#c2cdcc); box-shadow:0 0 8px rgba(210,80,74,.3); }
 #bandPercent { color:rgba(190,205,204,.42); font:8px Arial,sans-serif; letter-spacing:.24em; opacity:0; transition:opacity .45s ease, color .12s ease; }
@@ -231,7 +224,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       <div id="pct">ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · [░░░░░░░░░░░░] 0%</div>
     </div>
   </div>
-  <div id="flicker"></div>
   <div id="intro">
     <div id="introInner">
       <div id="introTitle">СИГНАЛ ПОТЕРЯН</div>
@@ -383,20 +375,18 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     windSrc.connect(lp); lp.connect(windGain); windGain.connect(sfxCtx.destination);
     windSrc.start();
   }
-  function playCrackle(vol = 0.015, hpFreq = 900) {
+  function playCrackle(vol = 0.012, hpFreq = 900) {
     if (!sfxCtx) return;
-    ensureNoise();
     const t = sfxCtx.currentTime;
-    const src = sfxCtx.createBufferSource();
-    src.buffer = noiseBuffer;
-    src.playbackRate.value = 1;
-    const hp = sfxCtx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = hpFreq;
+    const osc = sfxCtx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = hpFreq * 2;
     const g = sfxCtx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
-    src.connect(hp); hp.connect(g); g.connect(sfxCtx.destination);
-    src.start(t); src.stop(t + 0.05);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    osc.connect(g); g.connect(sfxCtx.destination);
+    osc.start(t); osc.stop(t + 0.06);
   }
 
   let humNodes = null;
@@ -939,7 +929,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
 
     /* виньетка в такт */
-    vignettePulse.style.opacity = (beatEnv * 0.55).toFixed(3);
+    vignettePulse.style.opacity = (beatEnv * 0.25).toFixed(3);
 
     /* белая вспышка финала */
     const peak = zoomT > 0 ? easeIn(Math.min(1, (s - 16.8) / 3.1)) : 0;
@@ -968,13 +958,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
             }
           }
         }
-        if (txt !== lastTermTexts[i]) { if (txt.length > lastTermTexts[i].length) playCrackle(0.02, 400); lastTermTexts[i] = txt; }
+        if (txt !== lastTermTexts[i]) { if (txt.length > lastTermTexts[i].length) playCrackle(0.014, 400); lastTermTexts[i] = txt; }
         termLineEls[i].textContent = txt;
       }
       if (tt >= TERM_DONE + 0.3 && !termClosed) {
         termAsk.classList.add('show');
         const aq = Math.min(ASK_FULL.length, Math.floor((tt - TERM_DONE - 0.3) / 0.06));
-        if (aq !== lastAskCount) { if (aq > 0) playCrackle(0.02, 400); lastAskCount = aq; }
+        if (aq !== lastAskCount) { if (aq > 0) playCrackle(0.014, 400); lastAskCount = aq; }
         termAskText.textContent = ASK_FULL.slice(0, aq) + ' ';
       }
     }
