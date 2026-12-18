@@ -306,6 +306,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const btnNo = document.getElementById('btnNo');
   const DEATH_CAUSE = 'ПАДЕНИЕ';
   const DEATH_SCORE = 123;
+  const TYPE_CPS = 0.015, DOT_GAP = 0.25, OK_PAUSE = 0.5, LINE_GAP = 0.15;
   const TERM_LINES = [
     { text: 'SYSTEM: SIGNAL LOST', check: false },
     { text: 'CAUSE: ' + DEATH_CAUSE, check: false },
@@ -316,10 +317,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     { text: 'AWAITING OPERATOR INPUT', check: false }
   ];
   const termLineEls = TERM_LINES.map((_, i) => document.getElementById('termLine' + i));
-  const lineDuration = line => line.check ? line.text.split(' ... ')[0].length * 0.03 + 2.6 : line.text.length * 0.03;
+  const lineDuration = line => line.check ? line.text.split(' ... ')[0].length * TYPE_CPS + 3 * DOT_GAP + OK_PAUSE : line.text.length * TYPE_CPS;
   const lineStarts = [];
   let termAcc = 0.2;
-  for (const line of TERM_LINES) { lineStarts.push(termAcc); termAcc += lineDuration(line) + 0.35; }
+  for (const line of TERM_LINES) { lineStarts.push(termAcc); termAcc += lineDuration(line) + LINE_GAP; }
   const TERM_DONE = termAcc;
   const ASK_FULL = 'Y - Возродиться\nN - Главное меню';
   const T_ZOOM = 18.0, T_OFF = T_ZOOM + 3.6, T_FADE = T_ZOOM + 4.2;
@@ -976,16 +977,16 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
         let txt = '';
         if (lt > 0) {
           if (!line.check) {
-            txt = line.text.slice(0, Math.min(line.text.length, Math.floor(lt / 0.03)));
+            txt = line.text.slice(0, Math.min(line.text.length, Math.floor(lt / TYPE_CPS)));
           } else {
             const label = line.text.split(' ... ')[0];
-            const labelCount = Math.min(label.length, Math.floor(lt / 0.03));
+            const labelCount = Math.min(label.length, Math.floor(lt / TYPE_CPS));
             txt = label.slice(0, labelCount);
             if (labelCount >= label.length) {
               const dotT = lt - label.length * 0.03;
-              const dots = Math.min(3, Math.floor(dotT / 0.7));
+              const dots = Math.min(3, Math.floor(dotT / DOT_GAP));
               txt += '.'.repeat(dots);
-              if (dots >= 3 && dotT >= 2.5) txt += ' OK';
+              if (dots >= 3 && dotT >= 3 * DOT_GAP + OK_PAUSE) txt += ' OK';
             }
           }
         }
@@ -994,7 +995,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       }
       if (tt >= TERM_DONE + 0.3 && !termClosed) {
         termAsk.classList.add('show');
-        const aq = Math.min(ASK_FULL.length, Math.floor((tt - TERM_DONE - 0.3) / 0.06));
+        const aq = Math.min(ASK_FULL.length, Math.floor((tt - TERM_DONE - 0.3) / 0.03));
         if (aq !== lastAskCount) { if (aq > 0) playCrackle(0.014, 400); lastAskCount = aq; }
         termAskText.textContent = ASK_FULL.slice(0, aq) + ' ';
       }
