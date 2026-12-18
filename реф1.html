@@ -427,6 +427,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let lightning = 0;
   let meteor = null, nextMeteorAt = 9;
   let mouseNX = 0, mouseNY = 0, parX = 0, parY = 0;
+  let wind = 0;
   function buildForest() {
     farTrees = []; nearTrees = [];
     const baseFar = H * 0.72;
@@ -531,6 +532,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   function drawWorld(s, dt, beatEnv) {
     parX += (mouseNX - parX) * 0.06;
     parY += (mouseNY - parY) * 0.06;
+    wind = Math.sin(s * 0.13) * 0.6 + Math.sin(s * 0.37 + 1.7) * 0.4;
     /* небо */
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#0a1013'); sky.addColorStop(0.55, '#141f24');
@@ -587,7 +589,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
 
     /* дальний лес */
-    for (const t of farTrees) drawPine(t, '#111a1e', false, parX * 8, parY * 4);
+    for (const t of farTrees) drawPine(t, '#111a1e', false, parX * 8 + Math.sin(s * 0.8 + t.x * 0.05) * wind * 2, parY * 4);
     fogBand(s, H * 0.60, H * 0.14, 0.05, 0);
 
     /* земля */
@@ -599,13 +601,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     ctx.fillStyle = patch; ctx.fillRect(0, H * 0.72, W, H * 0.28);
 
     /* ближний лес */
-    for (const t of nearTrees) drawPine(t, '#080d10', true, parX * 18, parY * 8);
+    for (const t of nearTrees) drawPine(t, '#080d10', true, parX * 18 + Math.sin(s * 0.9 + t.x * 0.03) * wind * 4, parY * 8);
     fogBand(s, H * 0.72, H * 0.12, 0.07, 2);
 
     /* снег: два слоя с ветром */
     for (const f of flakes) {
       f.y += f.s * dt * 60;
-      f.x += (Math.sin(s * 0.6 + f.ph) * 0.35 + (f.back ? 0.15 : 0.5)) * dt * 60;
+      f.x += (Math.sin(s * 0.6 + f.ph) * 0.35 + (f.back ? 0.15 : 0.5) + wind * (f.back ? 0.4 : 0.9)) * dt * 60;
       if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
       if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
       ctx.fillStyle = f.back ? 'rgba(205,220,228,.38)' : 'rgba(228,240,246,.78)';
