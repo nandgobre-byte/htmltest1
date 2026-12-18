@@ -371,21 +371,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  function playStatic(dur = 0.45, vol = 0.04) {
-    if (!sfxCtx) return;
-    ensureNoise();
-    const t = sfxCtx.currentTime;
-    const src = sfxCtx.createBufferSource();
-    src.buffer = noiseBuffer; src.loop = true;
-    const bp = sfxCtx.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.5;
-    const g = sfxCtx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(bp); bp.connect(g); g.connect(sfxCtx.destination);
-    src.start(t); src.stop(t + dur + 0.05);
-  }
   function playCrackle(vol = 0.015, hpFreq = 900) {
     if (!sfxCtx) return;
     ensureNoise();
@@ -604,7 +589,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     drawNoise();
     if (s < 0.35) drawNoise(0.35 * (1 - s / 0.35));
-    if (interferenceActive) drawNoise(0.22);
+    if (interferenceActive) drawNoise(0.15);
   }
 
   /* ---------- band waves ---------- */
@@ -890,30 +875,15 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       screen.style.clipPath = 'none';
     }
 
-    /* сигнальные помехи */
+    /* сигнальные помехи: только наложение шума */
     if (s >= 3.0 && s < 16.0) {
       if (s >= nextInterferenceAt) {
         interferenceEnd = s + 0.35 + Math.random() * 0.5;
         nextInterferenceAt = s + 5 + Math.random() * 6;
-        playStatic(0.45, 0.04);
-        beatEnv = Math.max(beatEnv, 0.25);
       }
-      if (s < interferenceEnd) {
-        interferenceActive = true;
-        beatEnv = Math.max(beatEnv, 0.3);
-        const bandY = Math.random() * 70;
-        const bandH = 8 + Math.random() * 22;
-        screen.style.clipPath = `polygon(0 ${bandY.toFixed(1)}%, 100% ${(bandY + Math.random() * 6).toFixed(1)}%, 100% ${(bandY + bandH).toFixed(1)}%, 0 ${(bandY + bandH + Math.random() * 6).toFixed(1)}%)`;
-        screen.style.transform = `translate(${(Math.random() * 2 - 1) * 18}px, 0) scale(${scale.toFixed(4)})`;
-        screen.style.filter = `contrast(${(1.4 + Math.random() * 0.4).toFixed(2)}) brightness(${(1.2 + Math.random() * 0.3).toFixed(2)})`;
-      } else if (interferenceActive) {
-        interferenceActive = false;
-        screen.style.clipPath = 'none';
-      }
-    }
-    if (s >= 16.0 && interferenceActive) {
+      interferenceActive = s < interferenceEnd;
+    } else {
       interferenceActive = false;
-      screen.style.clipPath = 'none';
     }
 
     /* виньетка в такт */
