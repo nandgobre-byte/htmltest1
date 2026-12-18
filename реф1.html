@@ -195,7 +195,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 .termBtn { background:none; border:1px solid rgba(125,255,138,.4); color:#7dff8a; font:14px "Courier New",monospace; padding:6px 14px; letter-spacing:.1em; cursor:pointer; }
 .termBtn:hover { background:rgba(125,255,138,.12); border-color:#7dff8a; }
 #termAskText { white-space:pre-line; text-align:center; }
-#noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; image-rendering:pixelated; background:#000; }
+#noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; background:#000; }
 
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
 </style>
@@ -322,6 +322,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   for (const line of TERM_LINES) { lineStarts.push(termAcc); termAcc += lineDuration(line) + 0.35; }
   const TERM_DONE = termAcc;
   const ASK_FULL = 'Y - Возродиться\nN - Главное меню';
+  const T_ZOOM = 18.0, T_OFF = T_ZOOM + 3.6, T_FADE = T_ZOOM + 4.2;
   let lastTermTexts = TERM_LINES.map(() => '');
   let lastAskCount = -1;
   let termClosed = false;
@@ -560,7 +561,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const fogK = 1 + Math.min(1, s / 14) * 0.8;
     ensureWind();
     if (windGain && sfxCtx) {
-      const wg = s < 16.8 ? 0.004 + Math.abs(wind) * 0.02 : 0.0001;
+      const wg = s < T_ZOOM ? 0.004 + Math.abs(wind) * 0.02 : 0.0001;
       windGain.gain.setTargetAtTime(wg, sfxCtx.currentTime, 0.4);
     }
     /* небо */
@@ -916,17 +917,17 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
     if (s >= 4.0 && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
-    if (s >= 16.8 && s < 21.0 && returnPlaying) startHum();
-    if (s >= 21.0) stopHum();
-    const zoomT = s >= 16.8 ? Math.min(1, (s - 16.8) / 4.4) : 0;
+    if (s >= T_ZOOM && s < T_FADE && returnPlaying) startHum();
+    if (s >= T_FADE) stopHum();
+    const zoomT = s >= T_ZOOM ? Math.min(1, (s - T_ZOOM) / 4.4) : 0;
     const zoomE = easeInOut(zoomT);
     const scale = 1 + beatEnv * 0.014 + zoomE * 0.45;
     const sx = (Math.random() * 2 - 1) * shake * 8;
     const sy = (Math.random() * 2 - 1) * shake * 8;
-    const offT = s >= 20.4 ? Math.min(1, (s - 20.4) / 0.6) : 0;
+    const offT = s >= T_OFF ? Math.min(1, (s - T_OFF) / 0.6) : 0;
     const collapseY = 1 - easeIn(offT) * 0.996;
-    const lineFade = s >= 21.0 ? Math.max(0, 1 - (s - 21.0) / 0.4) : 1;
-    screen.style.opacity = s >= 20.4 ? '0' : '1';
+    const lineFade = s >= T_FADE ? Math.max(0, 1 - (s - T_FADE) / 0.4) : 1;
+    screen.style.opacity = s >= T_OFF ? '0' : '1';
     screen.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${scale.toFixed(4)})`;
     screen.style.filter = zoomE > 0 ? `blur(${(zoomE * 2.6).toFixed(2)}px) brightness(${(1 + zoomE * 0.7).toFixed(3)})` : 'none';
 
@@ -962,11 +963,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     vignettePulse.style.opacity = (beatEnv * 0.25).toFixed(3);
 
     /* белая вспышка финала */
-    const peak = zoomT > 0 ? easeIn(Math.min(1, (s - 16.8) / 3.1)) : 0;
+    const peak = zoomT > 0 ? easeIn(Math.min(1, (s - T_ZOOM) / 3.1)) : 0;
     whitePeak.style.opacity = (peak * lineFade).toFixed(3);
     whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
-
-    if (returnPlaying && s >= 21.4) returnPlaying = false;
 
     if (s >= 15.3 && !returnPlaying && !noiseActive) {
       terminalEnd.classList.add('show');
@@ -1021,20 +1020,33 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   const noiseTrans = document.getElementById('noiseTrans');
   const nctx2 = noiseTrans.getContext('2d');
-  noiseTrans.width = 160; noiseTrans.height = 90;
+  const noiseTile = document.createElement('canvas');
+  noiseTile.width = noiseTile.height = 128;
+  {
+    const tc = noiseTile.getContext('2d');
+    const img = tc.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255 | 0;
+      img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
+    }
+    tc.putImageData(img, 0, 0);
+  }
+  let noisePattern2 = null;
   let returnPlaying = false;
   let noiseActive = false;
   function playNoiseTransition(done) {
+    noiseTrans.width = window.innerWidth; noiseTrans.height = window.innerHeight;
+    if (!noisePattern2) noisePattern2 = nctx2.createPattern(noiseTile, 'repeat');
     noiseTrans.style.display = 'block';
     const timer = setInterval(() => {
-      const img = nctx2.createImageData(160, 90);
-      for (let i = 0; i < img.data.length; i += 4) {
-        const v = Math.random() * 255 | 0;
-        img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
-      }
-      nctx2.putImageData(img, 0, 0);
-    }, 50);
-    setTimeout(() => { clearInterval(timer); noiseTrans.style.display = 'none'; done(); }, 1200);
+      nctx2.save();
+      nctx2.globalAlpha = 0.6 + Math.random() * 0.4;
+      nctx2.translate((Math.random() * 128) | 0, (Math.random() * 128) | 0);
+      nctx2.fillStyle = noisePattern2;
+      nctx2.fillRect(-128, -128, noiseTrans.width + 256, noiseTrans.height + 256);
+      nctx2.restore();
+    }, 40);
+    setTimeout(() => { clearInterval(timer); noiseTrans.style.display = 'none'; done(); }, 240);
   }
   function resetRunToReturn() {
     returnPlaying = true;
