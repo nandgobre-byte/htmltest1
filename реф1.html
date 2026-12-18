@@ -304,9 +304,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const termAskText = document.getElementById('termAskText');
   const btnYes = document.getElementById('btnYes');
   const btnNo = document.getElementById('btnNo');
-  const noiseTrans = document.getElementById('noiseTrans');
-  let sessionEnded = false;
-  let returnShown = false;
   const DEATH_CAUSE = 'ПАДЕНИЕ';
   const DEATH_SCORE = 123;
   const TERM_LINES = [
@@ -409,6 +406,41 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     osc.connect(g); g.connect(sfxCtx.destination);
     osc.start(t); osc.stop(t + 0.06);
+  }
+
+  let humNodes = null;
+  function distortionCurve(amount) {
+    const n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = Math.tanh(x * amount); }
+    return curve;
+  }
+  function startHum() {
+    if (!sfxCtx || humNodes) return;
+    const t = sfxCtx.currentTime;
+    const osc1 = sfxCtx.createOscillator(); osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(45, t); osc1.frequency.linearRampToValueAtTime(65, t + 4);
+    const osc2 = sfxCtx.createOscillator(); osc2.type = 'sawtooth';
+    osc2.frequency.setValueAtTime(45.7, t); osc2.frequency.linearRampToValueAtTime(66, t + 4);
+    const sub = sfxCtx.createOscillator(); sub.type = 'sine';
+    sub.frequency.setValueAtTime(30, t); sub.frequency.linearRampToValueAtTime(40, t + 4);
+    const shaper = sfxCtx.createWaveShaper(); shaper.curve = distortionCurve(60); shaper.oversample = '2x';
+    const lp = sfxCtx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(1200, t + 4);
+    const g = sfxCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 3.5);
+    osc1.connect(shaper); osc2.connect(shaper); sub.connect(lp);
+    shaper.connect(lp); lp.connect(g); g.connect(sfxCtx.destination);
+    osc1.start(t); osc2.start(t); sub.start(t);
+    humNodes = { osc1, osc2, sub, g };
+  }
+  function stopHum() {
+    if (!humNodes || !sfxCtx) return;
+    const t = sfxCtx.currentTime;
+    const nodes = humNodes; humNodes = null;
+    nodes.g.gain.cancelScheduledValues(t);
+    nodes.g.gain.setValueAtTime(Math.max(0.0001, nodes.g.gain.value), t);
+    nodes.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    setTimeout(() => { try { nodes.osc1.stop(); nodes.osc2.stop(); nodes.sub.stop(); } catch (_) {} }, 500);
   }
 
   /* ---------- scene data ---------- */
@@ -723,6 +755,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     lastBandCapCount = -1;
     lastTitleCount = -1;
     lastCapCount = -1;
+    stopHum();
     lastBeatBucket = -1;
     beatEnv = 0;
     nextGlitchAt = 5.6;
@@ -749,9 +782,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     btnYes.style.display = ''; btnNo.style.display = '';
     lastTermTexts = TERM_LINES.map(() => ''); lastAskCount = -1;
     termClosed = false;
-    sessionEnded = false;
+    returnPlaying = false;
+    noiseActive = false;
     noiseTrans.style.display = 'none';
-    returnShown = false;
     progressWrap.style.opacity = pctEl.style.opacity = '0';
     progressBar.style.width = '0%';
     screen.style.transition = 'none';
@@ -767,7 +800,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   function frame(nowMs) {
     if (runStartMs === null) { rafId = requestAnimationFrame(frame); return; }
-    if (returnShown) { rafId = requestAnimationFrame(frame); return; }
     const s = (nowMs - runStartMs) / 1000;
     const dt = lastNowMs === null ? 0.016 : Math.min(0.05, (nowMs - lastNowMs) / 1000);
     lastNowMs = nowMs;
@@ -842,6 +874,29 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       lastPct = pct;
     }
 
+    if (s >= 15.3 && returnPlaying) {
+      message.classList.add('show');
+      progressWrap.style.opacity = pctEl.style.opacity = '1';
+      const pct = Math.round(jerkyProgress((s - 15.3) / 1.5) * 100);
+      progressBar.style.width = pct + '%';
+      pctEl.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(pct)} ${pct}%`;
+      if (pct - lastPct >= 7) {
+        pctEl.classList.add('jump'); pctEl.style.color = 'rgba(230,110,100,.85)';
+        setTimeout(() => { pctEl.classList.remove('jump'); pctEl.style.color = ''; }, 140);
+      }
+      lastPct = pct;
+    }
+
+    if (s >= 15.3 && returnPlaying) {
+      const tt = s - 15.3;
+      const tc = Math.min(TITLE_FULL.length, Math.floor(tt / 0.045));
+      if (tc !== lastTitleCount) { if (tc > 0) playCrackle(); lastTitleCount = tc; }
+      messageTitleText.textContent = TITLE_FULL.slice(0, tc);
+      const capCount = Math.max(0, Math.min(CAP_FULL.length, Math.floor((tt - 0.65) / 0.025)));
+      if (capCount !== lastCapCount) { if (capCount > 0) playCrackle(); lastCapCount = capCount; }
+      captionTextEl.textContent = CAP_FULL.slice(0, capCount);
+    }
+
     /* удары */
     const bucket = s < 6.4 ? Math.floor(s / 0.88) : s < 8.8 ? Math.floor(s / 2.55) : s < 11.4 ? Math.floor(s / 0.52) : -1;
     if (bucket !== -1 && bucket !== lastBeatBucket && s >= 4.0) {
@@ -861,6 +916,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
     if (s >= 4.0 && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
+    if (s >= 16.8 && s < 21.0 && returnPlaying) startHum();
+    if (s >= 21.0) stopHum();
     const zoomT = s >= 16.8 ? Math.min(1, (s - 16.8) / 4.4) : 0;
     const zoomE = easeInOut(zoomT);
     const scale = 1 + beatEnv * 0.014 + zoomE * 0.45;
@@ -909,7 +966,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     whitePeak.style.opacity = (peak * lineFade).toFixed(3);
     whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
 
-    if (s >= 15.3 && !sessionEnded) {
+    if (returnPlaying && s >= 21.4) returnPlaying = false;
+
+    if (s >= 15.3 && !returnPlaying && !noiseActive) {
       terminalEnd.classList.add('show');
       const tt = s - 15.3;
       for (let i = 0; i < TERM_LINES.length; i++) {
@@ -960,11 +1019,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
   }
 
+  const noiseTrans = document.getElementById('noiseTrans');
   const nctx2 = noiseTrans.getContext('2d');
   noiseTrans.width = 160; noiseTrans.height = 90;
+  let returnPlaying = false;
+  let noiseActive = false;
   function playNoiseTransition(done) {
-    sessionEnded = true;
-    terminalEnd.classList.remove('show');
     noiseTrans.style.display = 'block';
     const timer = setInterval(() => {
       const img = nctx2.createImageData(160, 90);
@@ -974,36 +1034,29 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       }
       nctx2.putImageData(img, 0, 0);
     }, 50);
-    setTimeout(() => {
-      clearInterval(timer);
-      noiseTrans.style.display = 'none';
-      done();
-    }, 1200);
+    setTimeout(() => { clearInterval(timer); noiseTrans.style.display = 'none'; done(); }, 1200);
   }
-  function showReturn() {
-    returnShown = true;
-    screen.style.opacity = '1';
-    screen.style.transform = 'none';
-    screen.style.filter = 'none';
-    screen.style.clipPath = 'none';
-    whitePeak.style.opacity = '0';
-    whitePeak.style.transform = 'none';
-    message.classList.add('show');
-    messageTitleText.textContent = 'Возвращение';
-    captionTextEl.textContent = 'СИГНАЛ СТАБИЛИЗИРОВАН';
-    progressWrap.style.opacity = '1';
-    pctEl.style.opacity = '1';
-    progressBar.style.width = '100%';
-    pctEl.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(100)} 100%`;
+  function resetRunToReturn() {
+    returnPlaying = true;
+    terminalEnd.classList.remove('show');
+    runStartMs = (lastNowMs || performance.now()) - 15.3 * 1000;
+    lastNowMs = null;
+    message.classList.remove('show');
+    messageTitleText.textContent = '';
+    captionTextEl.textContent = '';
+    progressWrap.style.opacity = '0'; pctEl.style.opacity = '0'; progressBar.style.width = '0%';
+    lastTitleCount = -1; lastCapCount = -1; lastPct = 0;
+    screen.style.opacity = '1'; screen.style.transform = 'none'; screen.style.filter = 'none'; screen.style.clipPath = 'none';
+    whitePeak.style.opacity = '0'; whitePeak.style.transform = 'none';
   }
   function startRespawn() {
-    if (sessionEnded) return;
-    playNoiseTransition(showReturn);
+    if (returnPlaying || noiseActive) return;
+    noiseActive = true;
+    terminalEnd.classList.remove('show');
+    playNoiseTransition(() => { noiseActive = false; resetRunToReturn(); });
   }
 
   function closeTerminal() {
-    if (sessionEnded) return;
-    sessionEnded = true;
     try { window.close(); } catch (_) {}
     termClosed = true;
     btnYes.style.display = 'none'; btnNo.style.display = 'none';
@@ -1051,7 +1104,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     else if (k === 'n' || k === 'т') closeTerminal();
   });
   function skipToEnd() {
-    if (runStartMs === null || sessionEnded || terminalEnd.classList.contains('show')) return;
+    if (runStartMs === null || returnPlaying || noiseActive || terminalEnd.classList.contains('show')) return;
     const target = 15.3 + TERM_DONE + 1.2;
     runStartMs = performance.now() - target * 1000;
     TERM_LINES.forEach((line, i) => { lastTermTexts[i] = line.text; termLineEls[i].textContent = line.text; });
