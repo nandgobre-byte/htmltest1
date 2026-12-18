@@ -425,6 +425,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   /* ---------- scene data ---------- */
   let W = 0, H = 0, flakes = [], farTrees = [], nearTrees = [], stars = [];
   let lightning = 0;
+  let meteor = null, nextMeteorAt = 9;
   function buildForest() {
     farTrees = []; nearTrees = [];
     const baseFar = H * 0.72;
@@ -547,6 +548,35 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     ctx.fillStyle = 'rgba(150,175,185,.35)';
     ctx.beginPath(); ctx.arc(mx - H * 0.012, my + H * 0.008, H * 0.008, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(mx + H * 0.014, my - H * 0.012, H * 0.005, 0, Math.PI * 2); ctx.fill();
+
+    /* падающая звезда */
+    if (!meteor && s >= nextMeteorAt) {
+      meteor = { x: W * (0.15 + Math.random() * 0.6), y: H * (0.05 + Math.random() * 0.2), t: 0 };
+    }
+    if (meteor) {
+      meteor.t += dt;
+      const k = meteor.t / 1.1;
+      if (k >= 1) {
+        meteor = null;
+        nextMeteorAt = s + 12 + Math.random() * 15;
+      } else {
+        const mx0 = meteor.x + k * W * 0.25;
+        const my0 = meteor.y + k * H * 0.18;
+        const tail = 90 * (1 - k * 0.5);
+        const alpha = Math.sin(k * Math.PI) * 0.8;
+        const grad = ctx.createLinearGradient(mx0, my0, mx0 - tail, my0 - tail * 0.45);
+        grad.addColorStop(0, `rgba(220,235,245,${alpha})`);
+        grad.addColorStop(1, 'rgba(220,235,245,0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(mx0, my0);
+        ctx.lineTo(mx0 - tail, my0 - tail * 0.45);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(235,245,250,${alpha})`;
+        ctx.beginPath(); ctx.arc(mx0, my0, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
 
     /* дальний лес */
     for (const t of farTrees) drawPine(t, '#111a1e', false);
@@ -681,6 +711,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     lastBeatBucket = -1;
     beatEnv = 0;
     nextGlitchAt = 5.6;
+    meteor = null;
+    nextMeteorAt = 9;
     lastPct = 0;
     if (glitchTimer) { clearTimeout(glitchTimer); glitchTimer = null; }
     bandTitle.classList.remove('glitching');
