@@ -203,7 +203,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 #introScreen::before { content:''; position:absolute; inset:-4px; z-index:4; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0px,rgba(0,0,0,.26) 1px,transparent 1px,transparent 3px); animation:scanShift 6s linear infinite; }
 #introScreen::after { content:''; position:absolute; inset:0; z-index:4; pointer-events:none; background:radial-gradient(ellipse 75% 72% at 50% 48%,transparent 48%,rgba(0,0,0,.18) 76%,rgba(0,0,0,.78) 120%),radial-gradient(ellipse 105% 105% at 50% 50%,transparent 56%,rgba(0,0,0,.52) 100%); box-shadow:inset 0 0 65px 22px rgba(0,0,0,.72); }
 .intro-content { position:relative; z-index:3; height:100%; display:grid; place-content:center; gap:18px; padding:24px; text-align:center; font-family:Georgia,"Times New Roman",serif; animation:introBreathe 2.8s ease-in-out infinite; }
-#introBtn { position:relative; max-width:100%; padding:18px; border:0; border-radius:6px; background:transparent; box-shadow:none; color:#fff; font:400 clamp(18px,4vw,48px)/1.2 Georgia,"Times New Roman",serif; letter-spacing:.08em; text-align:center; white-space:nowrap; cursor:pointer; text-shadow:0 0 14px rgba(200,50,46,.22),0 0 3px rgba(255,80,80,.16); transition:text-shadow .3s ease,color .3s ease; }
+#introBtn { position:relative; max-width:100%; padding:18px; border:0; border-radius:6px; background:transparent; box-shadow:none; color:#fff; font:400 clamp(18px,4vw,48px)/1.2 Georgia,"Times New Roman",serif; letter-spacing:.08em; text-align:center; white-space:nowrap; cursor:pointer; text-shadow:0 0 14px rgba(200,50,46,.22),0 0 3px rgba(255,80,80,.16); transition:text-shadow .3s ease,color .3s ease; animation:introBlink 2.6s steps(1) infinite; }
 #introBtn:hover { color:#fff; box-shadow:none; text-shadow:-1.5px 0 rgba(255,80,80,.42),1.5px 0 rgba(80,190,255,.25),0 0 24px rgba(200,50,46,.38); }
 .intro-cursor { color:rgba(232,100,94,.55); font:16px Georgia,"Times New Roman",serif; animation:termBlink 1s steps(1) infinite; }
 .intro-fade { position:absolute; inset:0; z-index:6; background:#000; opacity:0; pointer-events:none; transition:opacity .32s ease; }
@@ -212,6 +212,14 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 @keyframes introBreathe {
   0%,100% { opacity:.84; }
   50% { opacity:1; }
+}
+@keyframes introBlink {
+  0%,100% { opacity:1; }
+  47% { opacity:1; }
+  48% { opacity:.38; }
+  52% { opacity:1; }
+  78% { opacity:.65; }
+  80% { opacity:1; }
 }
 #noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; background:#000; }
 
