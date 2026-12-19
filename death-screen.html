@@ -176,9 +176,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 @keyframes termBlink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
 .termPrompt { color:rgba(200,80,74,.75); margin-right:6px; }
 .termCursor { color:rgba(207,216,216,.6); margin-left:2px; }
-#termAsk { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:21; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; width:min(560px,86vw); padding:24px; border:0; background:transparent; box-shadow:none; }
+#termAsk { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); transform-origin:50% 50%; z-index:21; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; width:min(560px,86vw); padding:24px; border:0; background:transparent; box-shadow:none; transition:transform .32s cubic-bezier(.7,0,.3,1),opacity .32s ease,filter .32s ease; }
 #termFrameCanvas { position:absolute; left:-28px; top:-24px; z-index:0; pointer-events:none; display:block; }
 #termAsk.show { display:flex; }
+#termAsk.respawn-collapse { transform:translate(-50%,-50%) scaleY(.001); opacity:0; filter:blur(1.5px); pointer-events:none; }
 .termChoices { position:relative; z-index:1; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
 .termBtn { background:rgba(180,200,200,.035); border:1px solid rgba(195,210,210,.35); color:#d5d8d8; font:14px Arial,sans-serif; padding:12px 18px; letter-spacing:.08em; cursor:pointer; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
 .termBtn:hover { background:rgba(200,220,220,.09); border-color:rgba(220,230,230,.7); color:#e8eeee; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
@@ -221,7 +222,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   78% { opacity:.65; }
   80% { opacity:1; }
 }
-#noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; background:#000; }
 
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
 </style>
@@ -269,7 +269,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   </div>
 </div>
 
-<canvas id="noiseTrans"></canvas>
 <audio id="bgMusic" preload="auto"></audio>
 <div id="whitePeak"></div>
 
@@ -513,7 +512,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     osc.frequency.setValueAtTime(42, t); osc.frequency.linearRampToValueAtTime(58, t + 2.4);
     sub.frequency.setValueAtTime(21, t); sub.frequency.linearRampToValueAtTime(29, t + 2.4);
     lp.type = 'lowpass'; lp.frequency.value = 140;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.025, t + 2.4);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 0.35);
     osc.connect(lp); sub.connect(lp); lp.connect(g); g.connect(ctx.destination);
     osc.start(t); sub.start(t);
     menuHoverAudio = { ctx, osc, sub, g };
@@ -533,7 +532,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   function startRespawnHover() {
-    if (respawnHoverActive || returnPlaying || noiseActive || choiceClosed || !termAsk.classList.contains('show')) return;
+    if (respawnHoverActive || returnPlaying || respawnTransition || choiceClosed || !termAsk.classList.contains('show')) return;
     if (menuHoverActive) stopMenuHover();
     respawnHoverActive = true;
     respawnHoverStart = performance.now();
@@ -549,7 +548,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   function startMenuHover() {
-    if (menuHoverActive || returnPlaying || noiseActive || choiceClosed || !termAsk.classList.contains('show')) return;
+    if (menuHoverActive || returnPlaying || respawnTransition || choiceClosed || !termAsk.classList.contains('show')) return;
     if (respawnHoverActive) stopRespawnHover();
     menuHoverActive = true;
     startMenuHoverAudio();
@@ -990,13 +989,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     message.classList.remove('show');
     messageTitleText.textContent = '';
     captionTextEl.textContent = '';
-    termAsk.classList.remove('show');
+    termAsk.classList.remove('show', 'respawn-collapse');
     btnYes.style.display = ''; btnNo.style.display = '';
     choiceClosed = false;
     respawnSent = false;
     returnPlaying = false;
-    noiseActive = false;
-    noiseTrans.style.display = 'none';
+    respawnTransition = false;
     progressWrap.style.opacity = pctEl.style.opacity = '0';
     progressBar.style.width = '0%';
     screen.style.transition = 'none';
@@ -1178,10 +1176,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     whitePeak.style.opacity = (peak * lineFade).toFixed(3);
     whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
 
-    if (s >= T_CHOICE && !returnPlaying && !noiseActive && !choiceClosed) {
+    if (s >= T_CHOICE && !returnPlaying && !respawnTransition && !choiceClosed) {
       termAsk.classList.add('show');
-    } else if (returnPlaying || noiseActive) {
-      termAsk.classList.remove('show');
+    } else if (returnPlaying) {
+      termAsk.classList.remove('show', 'respawn-collapse');
     }
     drawTermFrame(nowMs * 0.001);
     updateRespawnHeartbeat(nowMs);
@@ -1215,40 +1213,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
   }
 
-  const noiseTrans = document.getElementById('noiseTrans');
-  const nctx2 = noiseTrans.getContext('2d');
-  const noiseTile = document.createElement('canvas');
-  noiseTile.width = noiseTile.height = 128;
-  {
-    const tc = noiseTile.getContext('2d');
-    const img = tc.createImageData(128, 128);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random() * 255 | 0;
-      img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
-    }
-    tc.putImageData(img, 0, 0);
-  }
-  let noisePattern2 = null;
   let returnPlaying = false;
-  let noiseActive = false;
-  function playNoiseTransition(done) {
-    noiseTrans.width = window.innerWidth; noiseTrans.height = window.innerHeight;
-    if (!noisePattern2) noisePattern2 = nctx2.createPattern(noiseTile, 'repeat');
-    noiseTrans.style.display = 'block';
-    const timer = setInterval(() => {
-      nctx2.save();
-      nctx2.globalAlpha = 0.6 + Math.random() * 0.4;
-      nctx2.translate((Math.random() * 128) | 0, (Math.random() * 128) | 0);
-      nctx2.fillStyle = noisePattern2;
-      nctx2.fillRect(-128, -128, noiseTrans.width + 256, noiseTrans.height + 256);
-      nctx2.restore();
-    }, 40);
-    setTimeout(() => { clearInterval(timer); noiseTrans.style.display = 'none'; done(); }, 240);
-  }
+  let respawnTransition = false;
   function resetRunToReturn() {
     returnPlaying = true;
     respawnSent = false;
-    termAsk.classList.remove('show');
+    termAsk.classList.remove('show', 'respawn-collapse');
     runStartMs = (lastNowMs || performance.now()) - 15.3 * 1000;
     lastNowMs = null;
     message.classList.remove('show');
@@ -1260,12 +1230,16 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     whitePeak.style.opacity = '0'; whitePeak.style.transform = 'none';
   }
   function startRespawn() {
-    if (returnPlaying || noiseActive || choiceClosed) return;
+    if (returnPlaying || respawnTransition || choiceClosed) return;
     stopRespawnHover();
     stopMenuHover();
-    noiseActive = true;
-    termAsk.classList.remove('show');
-    playNoiseTransition(() => { noiseActive = false; resetRunToReturn(); });
+    respawnTransition = true;
+    termAsk.classList.add('respawn-collapse');
+    setTimeout(() => {
+      termAsk.classList.remove('respawn-collapse');
+      respawnTransition = false;
+      resetRunToReturn();
+    }, 320);
   }
 
   function closeTerminal() {
@@ -1280,7 +1254,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       return;
     }
     choiceClosed = true;
-    termAsk.classList.remove('show');
+    termAsk.classList.remove('show', 'respawn-collapse');
     try { window.close(); } catch (_) {}
     if (!window.closed) startRun();
   }
@@ -1292,7 +1266,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   btnNo.addEventListener('pointerenter', startMenuHover);
   btnNo.addEventListener('pointerleave', stopMenuHover);
   window.addEventListener('keydown', e => {
-    if (choiceClosed || !termAsk.classList.contains('show')) return;
+    if (choiceClosed || respawnTransition || !termAsk.classList.contains('show')) return;
     const k = e.key.toLowerCase();
     if (k === 'y' || k === 'н') startRespawn();
     else if (k === 'n' || k === 'т') closeTerminal();
