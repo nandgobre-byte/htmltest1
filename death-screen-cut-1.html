@@ -327,7 +327,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const introScreen = document.getElementById('introScreen');
   const introBtn = document.getElementById('introBtn');
   let introActive = true;
-  const DEATH_AT = 4.2;
+  const DEATH_AT = 4.24;
+  const TITLE_TYPE_STEP = 0.025, CAPTION_TYPE_STEP = 0.015, BAND_TYPE_STEP = 0.015;
   const INITIAL_SPEED = 1.15, RETURN_SPEED = 1.12;
   const SHOW_OOZE = true, SHOW_LOADING = true, SHOW_METEOR = true;
   const SHOW_MOON_BLINK = true, SHOW_CAT_PUPIL = true;
@@ -1147,7 +1148,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (SHOW_LOADING && s >= T_LOAD && s < T_BAND_EXIT) {
       bandCaption.style.opacity = bandLoad.style.opacity = bandPercent.style.opacity = '1';
       const bt = s - T_LOAD;
-      const bc = Math.max(0, Math.min(BAND_CAP_FULL.length, Math.floor(bt / 0.015)));
+      const bc = Math.max(0, Math.min(BAND_CAP_FULL.length, Math.floor(bt / BAND_TYPE_STEP)));
       if (bc !== lastBandCapCount) { if (bc > 0) playCrackle(); lastBandCapCount = bc; }
       bandCaptionTextEl.textContent = BAND_CAP_FULL.slice(0, bc);
       const pct = Math.round(jerkyProgress((s - T_LOAD) / 1.0) * 100);
@@ -1175,10 +1176,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     if (s >= 15.3 && returnPlaying) {
       const tt = s - 15.3;
-      const tc = Math.min(TITLE_FULL.length, Math.floor(tt / 0.025));
+      const tc = Math.min(TITLE_FULL.length, Math.floor(tt / TITLE_TYPE_STEP));
       if (tc !== lastTitleCount) { if (tc > 0) playCrackle(); lastTitleCount = tc; }
       messageTitleText.textContent = TITLE_FULL.slice(0, tc);
-      const capCount = Math.max(0, Math.min(CAP_FULL.length, Math.floor((tt - 0.65) / 0.015)));
+      const capCount = Math.max(0, Math.min(CAP_FULL.length, Math.floor((tt - 0.65) / CAPTION_TYPE_STEP)));
       if (capCount !== lastCapCount) { if (capCount > 0) playCrackle(); lastCapCount = capCount; }
       captionTextEl.textContent = CAP_FULL.slice(0, capCount);
     }
