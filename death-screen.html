@@ -199,44 +199,19 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   60% { transform:translate(-1px,-0.5px); }
   80% { transform:translate(1px,0.5px); }
 }
-#introScreen { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:24px; background:#000; }
-.crt { position:relative; width:640px; max-width:100%; aspect-ratio:4 / 3; overflow:hidden; border-radius:28px; background:#0c1410; color:#8affb3; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; box-shadow:inset 0 0 80px rgba(0,0,0,.9),0 0 40px rgba(138,255,179,.04); }
-.crt::before { content:''; position:absolute; inset:0; pointer-events:none; z-index:2; background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.32) 3px,rgba(0,0,0,.32) 4px); animation:crtScanDrift 8s linear infinite; }
-.crt::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:3; background:radial-gradient(circle at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.72) 100%); animation:crtFlicker .14s infinite alternate; }
-.crt-content { position:relative; z-index:1; height:100%; display:grid; place-content:center; gap:18px; text-align:center; padding:24px; }
-.chromatic { position:relative; text-shadow:-1.5px 0 rgba(255,60,60,.65),1.5px 0 rgba(60,220,255,.65); }
-#introBtn { position:relative; max-width:100%; padding:18px; border:0; background:transparent; color:#fff; font:400 clamp(18px,4vw,44px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; text-align:center; white-space:nowrap; cursor:pointer; animation:introGlitch 4.8s steps(1,end) infinite; }
-#introBtn::before, #introBtn::after { content:attr(data-text); position:absolute; left:18px; top:18px; width:calc(100% - 36px); pointer-events:none; opacity:.16; white-space:nowrap; text-shadow:none; }
-#introBtn::before { color:#fff; clip-path:inset(0 0 58% 0); transform:translate(-2px,0); animation:introSliceA 3.7s steps(1,end) infinite; }
-#introBtn::after { color:#fff; clip-path:inset(58% 0 0 0); transform:translate(2px,0); animation:introSliceB 4.3s steps(1,end) infinite; }
-.crt-cursor { color:#8affb3; font:16px ui-monospace,SFMono-Regular,Menlo,monospace; animation:crtCursor 1s steps(1) infinite; }
-@keyframes crtScanDrift {
-  from { transform:translateY(0); }
-  to { transform:translateY(16px); }
-}
-@keyframes crtFlicker {
-  from { opacity:.96; }
-  to { opacity:1; }
-}
-@keyframes crtCursor {
-  0%,49% { opacity:1; }
-  50%,100% { opacity:0; }
-}
-@keyframes introGlitch {
-  0%,92%,100% { clip-path:inset(0); }
-  94% { clip-path:inset(18% 0 72% 0); }
-  96% { clip-path:inset(68% 0 12% 0); }
-  98% { clip-path:inset(0); }
-}
-@keyframes introSliceA {
-  0%,42%,100% { transform:translate(-2px,0); clip-path:inset(0 0 58% 0); }
-  46%,54% { transform:translate(3px,-1px); clip-path:inset(22% 0 38% 0); }
-  58% { transform:translate(-2px,0); clip-path:inset(0 0 58% 0); }
-}
-@keyframes introSliceB {
-  0%,42%,100% { transform:translate(2px,0); clip-path:inset(58% 0 0 0); }
-  46%,54% { transform:translate(-3px,1px); clip-path:inset(42% 0 18% 0); }
-  58% { transform:translate(2px,0); clip-path:inset(58% 0 0 0); }
+#introScreen { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:24px; border-radius:12px; background:radial-gradient(circle at 18% 24%,rgba(190,220,230,.18) 0 1px,transparent 1.5px),radial-gradient(circle at 78% 18%,rgba(190,220,230,.14) 0 1px,transparent 1.5px),radial-gradient(circle at 68% 76%,rgba(190,220,230,.12) 0 1px,transparent 1.5px),radial-gradient(circle at 30% 82%,rgba(190,220,230,.16) 0 1px,transparent 1.5px),linear-gradient(135deg,#0a1017 0%,#05080c 100%); }
+#introScreen::before { content:''; position:absolute; inset:-4px; z-index:4; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0px,rgba(0,0,0,.26) 1px,transparent 1px,transparent 3px); animation:scanShift 6s linear infinite; }
+#introScreen::after { content:''; position:absolute; inset:0; z-index:4; pointer-events:none; background:radial-gradient(ellipse 75% 72% at 50% 48%,transparent 48%,rgba(0,0,0,.18) 76%,rgba(0,0,0,.78) 120%),radial-gradient(ellipse 105% 105% at 50% 50%,transparent 56%,rgba(0,0,0,.52) 100%); box-shadow:inset 0 0 65px 22px rgba(0,0,0,.72); }
+.intro-content { position:relative; z-index:3; height:100%; display:grid; place-content:center; gap:18px; padding:24px; text-align:center; font-family:Georgia,"Times New Roman",serif; animation:introBreathe 2.8s ease-in-out infinite; }
+#introBtn { position:relative; max-width:100%; padding:18px; border:0; border-radius:6px; background:transparent; box-shadow:none; color:#fff; font:400 clamp(18px,4vw,48px)/1.2 Georgia,"Times New Roman",serif; letter-spacing:.08em; text-align:center; white-space:nowrap; cursor:pointer; text-shadow:0 0 14px rgba(200,50,46,.22),0 0 3px rgba(255,80,80,.16); transition:text-shadow .3s ease,color .3s ease; }
+#introBtn:hover { color:#fff; box-shadow:none; text-shadow:-1.5px 0 rgba(255,80,80,.42),1.5px 0 rgba(80,190,255,.25),0 0 24px rgba(200,50,46,.38); }
+.intro-cursor { color:rgba(232,100,94,.55); font:16px Georgia,"Times New Roman",serif; animation:termBlink 1s steps(1) infinite; }
+.intro-fade { position:absolute; inset:0; z-index:6; background:#000; opacity:0; pointer-events:none; transition:opacity .32s ease; }
+#introScreen.intro-leaving { pointer-events:none; }
+#introScreen.intro-leaving .intro-fade { opacity:1; }
+@keyframes introBreathe {
+  0%,100% { opacity:.84; }
+  50% { opacity:1; }
 }
 #noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; background:#000; }
 
@@ -245,12 +220,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 </head>
 <body>
 <div id="introScreen">
-  <div class="crt">
-    <div class="crt-content">
-      <button id="introBtn" class="chromatic" type="button" data-text="нажмите что бы продолжить" aria-label="нажмите что бы продолжить">нажмите что бы продолжить</button>
-      <div class="crt-cursor" aria-hidden="true">▋</div>
-    </div>
+  <div class="intro-content">
+    <button id="introBtn" type="button" data-text="Нажмите, чтобы продолжить" aria-label="Нажмите, чтобы продолжить">Нажмите, чтобы продолжить</button>
+    <div class="intro-cursor" aria-hidden="true">▋</div>
   </div>
+  <div class="intro-fade" aria-hidden="true"></div>
 </div>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
@@ -1329,9 +1303,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   introBtn.addEventListener('click', () => {
     if (!introActive) return;
     introActive = false;
-    introScreen.style.display = 'none';
+    introScreen.classList.add('intro-leaving');
     startRun();
     rafId = requestAnimationFrame(frame);
+    setTimeout(() => { introScreen.style.display = 'none'; }, 340);
   });
 })();
 </script>
