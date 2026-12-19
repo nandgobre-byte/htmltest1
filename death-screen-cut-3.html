@@ -327,6 +327,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const introScreen = document.getElementById('introScreen');
   const introBtn = document.getElementById('introBtn');
   let introActive = true;
+  const DEATH_AT = 4.2;
   const INITIAL_SPEED = 1.9, RETURN_SPEED = 1.65;
   const SHOW_OOZE = false, SHOW_LOADING = false, SHOW_METEOR = false;
   const SHOW_MOON_BLINK = true, SHOW_CAT_PUPIL = false;
@@ -996,7 +997,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   /* ---------- run state ---------- */
   let runStartMs = null, lastNowMs = null, rafId = null, musicPlayedThisRun = false;
-  let lastBeatBucket = -1, beatEnv = 0, nextGlitchAt = 5.6, lastPct = 0, glitchTimer = null;
+  let lastBeatBucket = -1, beatEnv = 0, nextGlitchAt = DEATH_AT + 1.6, lastPct = 0, glitchTimer = null;
   let firstBeatDone = false;
   let lastBandCapCount = -1, lastTitleCount = -1, lastCapCount = -1;
 
@@ -1043,7 +1044,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     stopMenuHover();
     lastBeatBucket = -1;
     beatEnv = 0;
-    nextGlitchAt = 5.6;
+    nextGlitchAt = DEATH_AT + 1.6;
     meteor = null;
     nextMeteorAt = SHOW_METEOR ? 9 : Infinity;
     lastPct = 0;
@@ -1083,8 +1084,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   function frame(nowMs) {
     if (runStartMs === null) { rafId = requestAnimationFrame(frame); return; }
     const rawS = (nowMs - runStartMs) / 1000;
-    const initialS = rawS <= 4 ? rawS : 4 + (rawS - 4) * INITIAL_SPEED;
-    const timeScale = returnPlaying ? RETURN_SPEED : (rawS <= 4 ? 1 : INITIAL_SPEED);
+    const initialS = rawS <= DEATH_AT ? rawS : DEATH_AT + (rawS - DEATH_AT) * INITIAL_SPEED;
+    const timeScale = returnPlaying ? RETURN_SPEED : (rawS <= DEATH_AT ? 1 : INITIAL_SPEED);
     const s = returnPlaying ? 15.3 + (rawS - 15.3) * timeScale : initialS;
     const dt = (lastNowMs === null ? 0.016 : Math.min(0.05, (nowMs - lastNowMs) / 1000)) * timeScale;
     lastNowMs = nowMs;
@@ -1092,7 +1093,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     /* фаза силы ударов */
     let beatStrength = 0;
-    if (s >= 4.0 && s < 6.4) beatStrength = 1;
+    if (s >= DEATH_AT && s < 6.4) beatStrength = 1;
     else if (s >= 6.4 && s < 8.8) beatStrength = 0.4;
     else if (s >= 8.8 && s < 11.4) beatStrength = 0.7;
 
@@ -1108,7 +1109,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     deathBand.style.transform = `translateY(-50%) scaleY(${bandScaleY.toFixed(4)})`;
     drawBandWaves(s, bandRatio, beatEnv);
 
-    if (s >= 4.0 && s < T_BAND_EXIT) {
+    if (s >= DEATH_AT && s < T_BAND_EXIT) {
       bandText.classList.add('visible');
     } else if (s >= T_BAND_EXIT) {
       bandText.classList.remove('visible');
@@ -1129,7 +1130,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
 
     /* глитчи надписи */
-    if (s >= 4.0 && s < 8.8 && s >= nextGlitchAt) {
+    if (s >= DEATH_AT && s < 8.8 && s >= nextGlitchAt) {
       bandTitle.classList.add('glitching');
       beatEnv = Math.max(beatEnv, 0.35);
       if (bandTitleText) {
@@ -1184,7 +1185,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     /* удары */
     const bucket = s < 6.4 ? Math.floor(s / 0.88) : s < 8.8 ? Math.floor(s / 2.55) : s < 11.4 ? Math.floor(s / 0.52) : -1;
-    if (bucket !== -1 && bucket !== lastBeatBucket && s >= 4.0) {
+    if (bucket !== -1 && bucket !== lastBeatBucket && s >= DEATH_AT) {
       lastBeatBucket = bucket;
       playBeat(s < 6.4 ? 0.22 : s < 8.8 ? 0.09 : 0.16);
       beatEnv = beatStrength;
@@ -1199,7 +1200,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     /* тряска + зум */
     let shake = 0;
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
-    if (s >= 4.0 && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
+    if (s >= DEATH_AT && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
     if (s >= T_ZOOM && s < T_FADE && returnPlaying) startHum();
     if (s >= T_FADE) stopHum();
