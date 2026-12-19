@@ -203,6 +203,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 #introScreen { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:24px; border-radius:12px; background:radial-gradient(circle at 18% 24%,rgba(190,220,230,.18) 0 1px,transparent 1.5px),radial-gradient(circle at 78% 18%,rgba(190,220,230,.14) 0 1px,transparent 1.5px),radial-gradient(circle at 68% 76%,rgba(190,220,230,.12) 0 1px,transparent 1.5px),radial-gradient(circle at 30% 82%,rgba(190,220,230,.16) 0 1px,transparent 1.5px),linear-gradient(135deg,#0a1017 0%,#05080c 100%); }
 #introScreen::before { content:''; position:absolute; inset:-4px; z-index:4; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0px,rgba(0,0,0,.26) 1px,transparent 1px,transparent 3px); animation:scanShift 6s linear infinite; }
 #introScreen::after { content:''; position:absolute; inset:0; z-index:4; pointer-events:none; background:radial-gradient(ellipse 75% 72% at 50% 48%,transparent 48%,rgba(0,0,0,.18) 76%,rgba(0,0,0,.78) 120%),radial-gradient(ellipse 105% 105% at 50% 50%,transparent 56%,rgba(0,0,0,.52) 100%); box-shadow:inset 0 0 65px 22px rgba(0,0,0,.72); }
+.intro-glow { position:absolute; left:50%; top:50%; z-index:1; width:min(76vw,980px); height:min(48vh,460px); transform:translate(-50%,-50%) scale(.72); border-radius:50%; background:radial-gradient(ellipse at center,rgba(170,200,220,.16) 0%,rgba(120,155,180,.07) 38%,transparent 72%); filter:blur(18px); opacity:.35; pointer-events:none; animation:introGlow 7s ease-in-out infinite; }
 .intro-content { position:relative; z-index:3; height:100%; display:grid; place-content:center; gap:18px; padding:24px; text-align:center; font-family:Georgia,"Times New Roman",serif; animation:introBreathe 2.8s ease-in-out infinite; }
 #introBtn { position:relative; max-width:100%; padding:18px; border:0; border-radius:6px; background:transparent; box-shadow:none; color:#fff; font:400 clamp(18px,4vw,48px)/1.2 Georgia,"Times New Roman",serif; letter-spacing:.08em; text-align:center; white-space:nowrap; cursor:pointer; text-shadow:0 0 14px rgba(200,50,46,.22),0 0 3px rgba(255,80,80,.16); transition:text-shadow .3s ease,color .3s ease; animation:introBlink 2.6s steps(1) infinite; }
 #introBtn:hover { color:#fff; box-shadow:none; text-shadow:-1.5px 0 rgba(255,80,80,.42),1.5px 0 rgba(80,190,255,.25),0 0 24px rgba(200,50,46,.38); }
@@ -210,6 +211,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 .intro-fade { position:absolute; inset:0; z-index:6; background:#000; opacity:0; pointer-events:none; transition:opacity .32s ease; }
 #introScreen.intro-leaving { pointer-events:none; }
 #introScreen.intro-leaving .intro-fade { opacity:1; }
+@keyframes introGlow {
+  0%,100% { opacity:.22; transform:translate(-50%,-50%) scale(.72); filter:blur(18px); }
+  50% { opacity:.58; transform:translate(-50%,-50%) scale(1.35); filter:blur(28px); }
+}
 @keyframes introBreathe {
   0%,100% { opacity:.84; }
   50% { opacity:1; }
@@ -228,6 +233,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 </head>
 <body>
 <div id="introScreen">
+  <div class="intro-glow" aria-hidden="true"></div>
   <div class="intro-content">
     <button id="introBtn" type="button" data-text="Нажмите, чтобы продолжить" aria-label="Нажмите, чтобы продолжить">Нажмите, чтобы продолжить</button>
     <div class="intro-cursor" aria-hidden="true">▋</div>
@@ -585,6 +591,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   /* ---------- scene data ---------- */
   let W = 0, H = 0, flakes = [], farTrees = [], nearTrees = [], stars = [];
+  let moonBlinkStart = null, catPupilStart = null;
+  let menuVisibleSince = null, moonBlinkTriggered = false, catPupilTriggered = false;
   let lightning = 0;
   let meteor = null, nextMeteorAt = 9;
   let mouseNX = 0, mouseNY = 0, parX = 0, parY = 0;
@@ -725,17 +733,46 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
 
     /* луна */
-    const mx = W * 0.76 + parX * 5, my = H * 0.16 + parY * 4;
+    const mx = W * 0.76 + parX * 5, my = H * 0.16 + parY * 4, moonR = H * 0.042;
+    const blinkT = moonBlinkStart === null ? 2 : (s - moonBlinkStart) / 0.7;
+    const blinkScale = blinkT >= 0 && blinkT < 1 ? Math.max(0.035, Math.abs(Math.cos(blinkT * Math.PI))) : 1;
     const glow = ctx.createRadialGradient(mx, my, 0, mx, my, H * 0.30);
     glow.addColorStop(0, 'rgba(195,218,228,.13)');
     glow.addColorStop(0.4, 'rgba(195,218,228,.05)');
     glow.addColorStop(1, 'rgba(195,218,228,0)');
     ctx.fillStyle = glow; ctx.fillRect(mx - H * 0.32, my - H * 0.32, H * 0.64, H * 0.64);
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.scale(1, blinkScale);
     ctx.fillStyle = '#d9e5ea';
-    ctx.beginPath(); ctx.arc(mx, my, H * 0.042, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, moonR, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(150,175,185,.35)';
-    ctx.beginPath(); ctx.arc(mx - H * 0.012, my + H * 0.008, H * 0.008, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(mx + H * 0.014, my - H * 0.012, H * 0.005, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-H * 0.012, H * 0.008, H * 0.008, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(H * 0.014, -H * 0.012, H * 0.005, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (blinkT > .35 && blinkT < .65) {
+      ctx.strokeStyle = 'rgba(120,145,155,.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(mx - moonR, my); ctx.lineTo(mx + moonR, my); ctx.stroke();
+    }
+    if (catPupilStart !== null) {
+      const ct = (s - catPupilStart) / 2.2;
+      if (ct >= 0 && ct < 1) {
+        const appear = Math.min(1, ct / 0.08);
+        const fade = ct < 0.68 ? 1 : Math.max(0, 1 - (ct - 0.68) / 0.32);
+        const spread = 1 + Math.max(0, ct - 0.68) * 2.2;
+        const gazeSteps = [0, -0.9, 0.85, -0.55, 0.7, -0.25, 0];
+        const gaze = gazeSteps[Math.min(gazeSteps.length - 1, Math.floor(ct * 16))];
+        ctx.save();
+        ctx.globalAlpha = appear * fade;
+        ctx.filter = `blur(${Math.max(0, ct - 0.68) * 14}px)`;
+        ctx.fillStyle = 'rgba(3,8,12,.88)';
+        ctx.beginPath();
+        ctx.ellipse(mx + gaze * moonR * 0.48, my, moonR * 0.16 * spread, moonR * 0.82 * spread, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     /* падающая звезда */
     if (!meteor && s >= nextMeteorAt) {
@@ -960,7 +997,38 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let firstBeatDone = false;
   let lastBandCapCount = -1, lastTitleCount = -1, lastCapCount = -1;
 
+  function resetMenuEasterEgg() {
+    menuVisibleSince = null;
+    moonBlinkTriggered = false;
+    catPupilTriggered = false;
+    moonBlinkStart = null;
+    catPupilStart = null;
+  }
+
+  function updateMenuEasterEgg(nowMs, s) {
+    const visible = termAsk.classList.contains('show') && !returnPlaying && !respawnTransition && !choiceClosed;
+    if (!visible) {
+      resetMenuEasterEgg();
+      return;
+    }
+    if (menuVisibleSince === null) {
+      menuVisibleSince = nowMs;
+      moonBlinkTriggered = false;
+      catPupilTriggered = false;
+    }
+    const idle = nowMs - menuVisibleSince;
+    if (!moonBlinkTriggered && idle >= 60000) {
+      moonBlinkTriggered = true;
+      moonBlinkStart = s;
+    }
+    if (!catPupilTriggered && idle >= 120000) {
+      catPupilTriggered = true;
+      catPupilStart = s;
+    }
+  }
+
   function resetState() {
+    resetMenuEasterEgg();
     musicPlayedThisRun = false;
     firstBeatDone = false;
     lastBandCapCount = -1;
@@ -1181,6 +1249,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     } else if (returnPlaying) {
       termAsk.classList.remove('show', 'respawn-collapse');
     }
+    updateMenuEasterEgg(nowMs, s);
     drawTermFrame(nowMs * 0.001);
     updateRespawnHeartbeat(nowMs);
 
@@ -1216,6 +1285,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   let returnPlaying = false;
   let respawnTransition = false;
   function resetRunToReturn() {
+    resetMenuEasterEgg();
     returnPlaying = true;
     respawnSent = false;
     termAsk.classList.remove('show', 'respawn-collapse');
