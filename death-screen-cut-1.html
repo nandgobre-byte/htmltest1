@@ -1083,8 +1083,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   function frame(nowMs) {
     if (runStartMs === null) { rafId = requestAnimationFrame(frame); return; }
     const rawS = (nowMs - runStartMs) / 1000;
-    const timeScale = returnPlaying ? RETURN_SPEED : INITIAL_SPEED;
-    const s = returnPlaying ? 15.3 + (rawS - 15.3) * timeScale : rawS * timeScale;
+    const initialS = rawS <= 4 ? rawS : 4 + (rawS - 4) * INITIAL_SPEED;
+    const timeScale = returnPlaying ? RETURN_SPEED : (rawS <= 4 ? 1 : INITIAL_SPEED);
+    const s = returnPlaying ? 15.3 + (rawS - 15.3) * timeScale : initialS;
     const dt = (lastNowMs === null ? 0.016 : Math.min(0.05, (nowMs - lastNowMs) / 1000)) * timeScale;
     lastNowMs = nowMs;
     beatEnv *= Math.pow(0.0025, dt); /* быстрое затухание ~0.25s */
