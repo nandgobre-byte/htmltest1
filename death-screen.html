@@ -200,31 +200,27 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   80% { transform:translate(1px,0.5px); }
 }
 #introScreen { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; background:#000; }
-#introBtn { position:relative; max-width:92vw; padding:24px 30px; border:0; background:transparent; color:#d8dddd; font:700 clamp(24px,5vw,64px)/1.15 Arial,sans-serif; letter-spacing:.06em; text-align:center; white-space:nowrap; cursor:pointer; filter:blur(1.4px); text-shadow:-4px 0 rgba(255,45,45,.75),4px 0 rgba(45,220,255,.75),0 0 22px rgba(220,230,230,.22); animation:introJitter .17s steps(2,end) infinite,introGlitch 2.1s steps(1,end) infinite; }
-#introBtn::before, #introBtn::after { content:attr(data-text); position:absolute; left:30px; top:24px; width:calc(100% - 60px); pointer-events:none; opacity:.7; white-space:nowrap; }
-#introBtn::before { color:#ff3535; clip-path:inset(0 0 58% 0); transform:translate(-4px,0); animation:introSliceA .21s steps(2,end) infinite; }
-#introBtn::after { color:#35dfff; clip-path:inset(58% 0 0 0); transform:translate(4px,0); animation:introSliceB .16s steps(2,end) infinite; }
-#introBtn:hover { color:#fff; filter:blur(1px); }
+#introBtn { position:relative; max-width:92vw; padding:24px 30px; border:0; background:transparent; color:#fff; font:400 clamp(18px,4vw,44px)/1.2 Arial,sans-serif; letter-spacing:.04em; text-align:center; white-space:nowrap; cursor:pointer; filter:blur(.35px); text-shadow:0 0 12px rgba(255,255,255,.14); animation:introJitter 2.8s ease-in-out infinite,introGlitch 4.8s steps(1,end) infinite; }
+#introBtn::before, #introBtn::after { content:attr(data-text); position:absolute; left:30px; top:24px; width:calc(100% - 60px); pointer-events:none; opacity:.14; white-space:nowrap; }
+#introBtn::before { color:#fff; clip-path:inset(0 0 58% 0); transform:translate(-1px,0); animation:introSliceA 3.7s steps(1,end) infinite; }
+#introBtn::after { color:#fff; clip-path:inset(58% 0 0 0); transform:translate(1px,0); animation:introSliceB 4.3s steps(1,end) infinite; }
 @keyframes introJitter {
-  0%,100% { transform:translate(0,0) skewX(0); }
-  20% { transform:translate(-3px,1px) skewX(-2deg); }
-  40% { transform:translate(3px,-1px) skewX(2deg); }
-  60% { transform:translate(-2px,0) skewX(0); }
-  80% { transform:translate(2px,1px) skewX(-1deg); }
+  0%,100% { transform:translate(0,0); }
+  50% { transform:translate(1px,0); }
 }
 @keyframes introGlitch {
-  0%,86%,100% { clip-path:inset(0); }
-  87% { clip-path:inset(12% 0 68% 0); transform:translate(8px,-2px); }
-  89% { clip-path:inset(72% 0 8% 0); transform:translate(-9px,2px); }
-  91% { clip-path:inset(0); }
+  0%,92%,100% { clip-path:inset(0); }
+  94% { clip-path:inset(18% 0 72% 0); }
+  96% { clip-path:inset(68% 0 12% 0); }
+  98% { clip-path:inset(0); }
 }
 @keyframes introSliceA {
-  0%,100% { transform:translate(-4px,0); clip-path:inset(0 0 58% 0); }
-  50% { transform:translate(5px,-2px); clip-path:inset(22% 0 38% 0); }
+  0%,100% { transform:translate(-1px,0); clip-path:inset(0 0 58% 0); }
+  50% { transform:translate(1px,0); clip-path:inset(35% 0 45% 0); }
 }
 @keyframes introSliceB {
-  0%,100% { transform:translate(4px,0); clip-path:inset(58% 0 0 0); }
-  50% { transform:translate(-5px,2px); clip-path:inset(42% 0 18% 0); }
+  0%,100% { transform:translate(1px,0); clip-path:inset(58% 0 0 0); }
+  50% { transform:translate(-1px,0); clip-path:inset(42% 0 18% 0); }
 }
 #noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; background:#000; }
 
@@ -233,7 +229,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 </head>
 <body>
 <div id="introScreen">
-  <button id="introBtn" type="button" data-text="попытаться очнуться?" aria-label="попытаться очнуться?">попытаться очнуться?</button>
+  <button id="introBtn" type="button" data-text="нажмите что бы продолжить" aria-label="нажмите что бы продолжить">нажмите что бы продолжить</button>
 </div>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
@@ -323,6 +319,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const introScreen = document.getElementById('introScreen');
   const introBtn = document.getElementById('introBtn');
   let introActive = true;
+  const T_LOAD = 11.4, T_BAND_EXIT = 12.6, T_CHOICE = 13.7;
   const T_ZOOM = 18.0, T_OFF = T_ZOOM + 3.6, T_FADE = T_ZOOM + 4.2;
   let choiceClosed = false;
   let respawnSent = false;
@@ -1028,16 +1025,16 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     /* полоса */
     const bandOpen = s < 1.8 ? 0 : Math.min(1, (s - 1.8) / 1.5);
     const easedOpen = tentacleEase(bandOpen);
-    const exitT = s >= 14.2 ? Math.min(1, (s - 14.2) / 1.1) : 0;
-    const bandRatio = s >= 15.3 ? 0 : s >= 14.2 ? 1 : easedOpen;
-    const bandScaleY = s >= 14.2 ? Math.max(0.001, 1 - easeIn(exitT)) : 1;
-    deathBand.style.width = `${Math.round(window.innerWidth * (s >= 14.2 ? 1 : easedOpen))}px`;
+    const exitT = s >= T_BAND_EXIT ? Math.min(1, (s - T_BAND_EXIT) / (T_CHOICE - T_BAND_EXIT)) : 0;
+    const bandRatio = s >= T_CHOICE ? 0 : s >= T_BAND_EXIT ? 1 : easedOpen;
+    const bandScaleY = s >= T_BAND_EXIT ? Math.max(0.001, 1 - easeIn(exitT)) : 1;
+    deathBand.style.width = `${Math.round(window.innerWidth * (s >= T_BAND_EXIT ? 1 : easedOpen))}px`;
     deathBand.style.transform = `translateY(-50%) scaleY(${bandScaleY.toFixed(4)})`;
     drawBandWaves(s, bandRatio, beatEnv);
 
-    if (s >= 4.0 && s < 14.2) {
+    if (s >= 4.0 && s < T_BAND_EXIT) {
       bandText.classList.add('visible');
-    } else if (s >= 14.2) {
+    } else if (s >= T_BAND_EXIT) {
       bandText.classList.remove('visible');
     }
 
@@ -1045,11 +1042,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       bandTitle.classList.add('slow', 'gray');
     }
 
-    if (s >= 8.8 && s < 14.2) {
+    if (s >= 8.8 && s < T_BAND_EXIT) {
       bandTitle.classList.remove('slow');
       bandTitle.classList.add('still');
       drawOoze(s - 8.8, Math.min(1, (s - 8.8) / 2.6));
-    } else if (s >= 14.2) {
+    } else if (s >= T_BAND_EXIT) {
       bandTitle.classList.add('absorbed');
       titleWrap.classList.add('gone');
       octx.clearRect(0, 0, oozeCanvas.width, oozeCanvas.height);
@@ -1070,13 +1067,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       nextGlitchAt = s + 0.9 + Math.random() * 1.4;
     }
 
-    if (s >= 11.4 && s < 14.2) {
+    if (s >= T_LOAD && s < T_BAND_EXIT) {
       bandCaption.style.opacity = bandLoad.style.opacity = bandPercent.style.opacity = '1';
-      const bt = s - 11.4;
+      const bt = s - T_LOAD;
       const bc = Math.max(0, Math.min(BAND_CAP_FULL.length, Math.floor(bt / 0.015)));
       if (bc !== lastBandCapCount) { if (bc > 0) playCrackle(); lastBandCapCount = bc; }
       bandCaptionTextEl.textContent = BAND_CAP_FULL.slice(0, bc);
-      const pct = Math.round(jerkyProgress((s - 11.4) / 2.4) * 100);
+      const pct = Math.round(jerkyProgress((s - T_LOAD) / 1.0) * 100);
       bandProgress.style.width = pct + '%';
       bandPercent.textContent = `ВОССТАНОВЛЕНИЕ СОХРАНЕНИЯ · ${terminalBar(pct)} ${pct}%`;
       if (pct - lastPct >= 7) {
@@ -1178,7 +1175,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     whitePeak.style.opacity = (peak * lineFade).toFixed(3);
     whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
 
-    if (s >= 15.3 && !returnPlaying && !noiseActive && !choiceClosed) {
+    if (s >= T_CHOICE && !returnPlaying && !noiseActive && !choiceClosed) {
       termAsk.classList.add('show');
     } else if (returnPlaying || noiseActive) {
       termAsk.classList.remove('show');
