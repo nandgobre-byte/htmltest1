@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "crtdeath",
+	"version": "${version}",
+	"name": "CRT Death Screen",
+	"description": "Client-side CRT death screen rendered by WebGUI.",
+	"authors": [
+		"nandgobre-byte"
+	],
+	"license": "All Rights Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.nandgobre.crtdeath.CrtDeathClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "crtdeath.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "1.21.1",
+		"java": ">=21",
+		"fabric-api": "*",
+		"webgui": ">=1.8.0"
+	}
+}
