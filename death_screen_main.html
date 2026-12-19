@@ -1637,18 +1637,26 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
   window.addEventListener('pointerdown', unlockAudio);
   window.addEventListener('keydown', unlockAudio);
-  introBtn.addEventListener('click', () => {
-    if (!introActive) return;
+  const inWebGui = !!window.webgui || typeof window.cefQuery === 'function';
+  if (inWebGui) {
     introActive = false;
-    introScreen.classList.add('intro-leaving');
+    introScreen.style.display = 'none';
     startRun();
     rafId = requestAnimationFrame(frame);
-    setTimeout(() => { introScreen.style.display = 'none'; }, 340);
-  });
-  introScreen.addEventListener('click', e => { if (e.target !== introBtn) introBtn.click(); });
-  window.addEventListener('keydown', e => {
-    if (introActive && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); introBtn.click(); return; }
-  });
+  } else {
+    introBtn.addEventListener('click', () => {
+      if (!introActive) return;
+      introActive = false;
+      introScreen.classList.add('intro-leaving');
+      startRun();
+      rafId = requestAnimationFrame(frame);
+      setTimeout(() => { introScreen.style.display = 'none'; }, 340);
+    });
+    introScreen.addEventListener('click', e => { if (e.target !== introBtn) introBtn.click(); });
+    window.addEventListener('keydown', e => {
+      if (introActive && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); introBtn.click(); return; }
+    });
+  }
 })();
 </script>
 </body>
