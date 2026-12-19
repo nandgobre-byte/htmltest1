@@ -177,17 +177,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 .termPrompt { color:rgba(200,80,74,.75); margin-right:6px; }
 .termCursor { color:rgba(207,216,216,.6); margin-left:2px; }
 #termAsk { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); transform-origin:50% 50%; z-index:21; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; width:min(560px,86vw); padding:24px; border:0; background:transparent; box-shadow:none; transition:transform .32s cubic-bezier(.7,0,.3,1),opacity .32s ease,filter .32s ease; }
-#termFrameCanvas { position:absolute; left:-28px; top:-24px; z-index:0; pointer-events:none; display:block; transform-origin:50% 50%; }
+#termFrameCanvas { position:absolute; left:-28px; top:-24px; z-index:0; pointer-events:none; display:block; }
 #termAsk.show { display:flex; }
 #termAsk.respawn-collapse { transform:translate(-50%,-50%) scaleY(.001); opacity:0; filter:blur(1.5px); pointer-events:none; }
-#termAsk.menu-enter #termFrameCanvas, #termAsk.menu-enter .termChoices { animation:termMenuIn .42s cubic-bezier(.4,0,.2,1) both; }
-@keyframes termMenuIn {
-  from { transform:scaleY(.001); opacity:0; filter:blur(2px); }
-  to { transform:scaleY(1); opacity:1; filter:blur(0); }
-}
-.termChoices { position:relative; z-index:1; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; transform-origin:50% 50%; }
-.termBtn { background:transparent; border:0; box-shadow:none; color:#d5d8d8; font:400 16px Georgia,"Times New Roman",serif; padding:12px 18px; letter-spacing:.08em; cursor:pointer; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
-.termBtn:hover { background:rgba(200,220,220,.045); border:0; box-shadow:none; color:#e8eeee; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
+.termChoices { position:relative; z-index:1; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+.termBtn { background:rgba(180,200,200,.035); border:1px solid rgba(195,210,210,.35); color:#d5d8d8; font:14px Arial,sans-serif; padding:12px 18px; letter-spacing:.08em; cursor:pointer; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
+.termBtn:hover { background:rgba(200,220,220,.09); border-color:rgba(220,230,230,.7); color:#e8eeee; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
 .termBtnLabel { display:inline-block; transform-origin:50% 50%; }
 #btnYes { transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 0s; }
 #btnYes:hover { color:#e8645e; border-color:rgba(232,100,94,.8); background:rgba(120,25,25,.12); text-shadow:0 0 12px rgba(232,100,94,.35); }
@@ -234,6 +229,133 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 }
 
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
+
+/* =================== ДОРАБОТКА =================== */
+
+/* включение «кинескопа» на интро */
+@keyframes crtOn {
+  0%   { transform:scale(0,.004); filter:brightness(5); }
+  30%  { transform:scale(1,.004); filter:brightness(5); }
+  65%  { transform:scale(1,1.02); filter:brightness(1.8); }
+  100% { transform:scale(1,1); filter:none; }
+}
+#introScreen { animation:crtOn .95s cubic-bezier(.2,.8,.2,1) both; }
+
+/* глитч-слои кнопки интро (data-text был, но не использовался) */
+#introBtn::before, #introBtn::after {
+  content:attr(data-text); position:absolute; left:18px; right:18px; top:18px; bottom:18px;
+  pointer-events:none; opacity:0; white-space:nowrap; text-shadow:none; mix-blend-mode:screen;
+}
+#introBtn::before { color:#ff4a5a; animation:introGl1 4.3s steps(1) infinite; }
+#introBtn::after  { color:#4ad2ff; animation:introGl2 4.3s steps(1) infinite; }
+@keyframes introGl1 {
+  0%,91%,100% { opacity:0; }
+  92% { opacity:.85; transform:translate(-4px,1px); clip-path:inset(18% 0 58% 0); }
+  94% { opacity:.85; transform:translate(3px,-1px); clip-path:inset(62% 0 12% 0); }
+  96% { opacity:0; }
+}
+@keyframes introGl2 {
+  0%,90%,100% { opacity:0; }
+  91% { opacity:.8; transform:translate(4px,0); clip-path:inset(48% 0 28% 0); }
+  93% { opacity:.8; transform:translate(-3px,1px); clip-path:inset(8% 0 70% 0); }
+  95% { opacity:0; }
+}
+#introBtn:focus-visible { outline:1px dashed rgba(232,100,94,.6); outline-offset:6px; }
+.intro-cursor { text-shadow:0 0 10px rgba(232,100,94,.45); }
+
+/* перезапуск экрана: чёрный → мерцающее включение */
+#bootCover { position:fixed; inset:0; z-index:14; background:#000; opacity:1; pointer-events:none; }
+#bootCover.on { animation:bootFlick 1.5s linear .32s forwards; }
+@keyframes bootFlick {
+  0% { opacity:1; } 10% { opacity:.55; } 16% { opacity:.92; } 30% { opacity:.3; }
+  38% { opacity:.7; } 55% { opacity:.18; } 66% { opacity:.34; } 100% { opacity:0; }
+}
+
+/* лёгкое мерцание кинескопа и «срывы кадра» */
+#flicker { position:absolute; inset:0; z-index:3; pointer-events:none; background:rgba(200,225,235,.028); animation:flick 1.9s steps(1) infinite; }
+@keyframes flick {
+  0% { opacity:.15; } 8% { opacity:.9; } 17% { opacity:.3; } 29% { opacity:1; } 41% { opacity:.2; }
+  52% { opacity:.7; } 63% { opacity:.1; } 77% { opacity:.85; } 90% { opacity:.35; } 100% { opacity:.15; }
+}
+#tear { position:absolute; left:0; right:0; top:40%; height:14px; z-index:3; pointer-events:none; opacity:0;
+  background:linear-gradient(180deg,transparent,rgba(190,225,240,.10) 30%,rgba(255,255,255,.08) 50%,rgba(190,225,240,.10) 70%,transparent); }
+#tear.go { animation:tearRun .3s linear; }
+@keyframes tearRun {
+  0% { opacity:0; transform:translateX(-2%); } 20% { opacity:1; }
+  60% { opacity:1; transform:translateX(1.6%); } 100% { opacity:0; transform:translateX(0); }
+}
+
+/* «СМЕРТЬ»: удар + эхо */
+.bend.slam { animation:slam .6s cubic-bezier(.15,.9,.2,1) both; }
+@keyframes slam {
+  0%   { transform:perspective(700px) rotateX(6deg) translateY(1px) scale(2.2); filter:blur(12px); opacity:0; }
+  35%  { opacity:1; filter:blur(1.5px); }
+  68%  { transform:perspective(700px) rotateX(6deg) translateY(1px) scale(.93); filter:blur(0); }
+  100% { transform:perspective(700px) rotateX(6deg) translateY(1px) scale(1); }
+}
+#bandText.visible { transition:opacity .12s ease, transform .12s ease; }
+#bandTitle::after {
+  content:attr(data-text); position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  pointer-events:none; z-index:-1; opacity:0; filter:blur(3px);
+  animation:deathEcho .88s ease-out infinite;
+}
+@keyframes deathEcho { 0% { opacity:0; transform:scale(1); } 14% { opacity:calc(.5 * var(--echo)); transform:scale(1.12); } 100% { opacity:0; transform:scale(1.55); } }
+@property --echo { syntax:'<number>'; inherits:true; initial-value:1; }
+#bandTitle { transition:filter 1.4s ease, opacity 1.1s ease, color 1.6s ease, -webkit-text-fill-color 1.6s ease, --echo 2.2s ease; }
+#bandTitle.gray { --echo:0; }
+#bandTitle.absorbed::after { display:none; }
+/* на этапе «замерла» пульс не обрывается, а замирает на текущем кадре */
+#bandTitle.still { animation:deathPulse 2.55s ease-in-out infinite paused; transform:none; }
+#bandTitle.dissolve { opacity:0; filter:blur(10px); color:#020303; -webkit-text-fill-color:#020303;
+  transition:opacity 2.62s ease-in-out, filter 2.62s ease-in-out, color 2.62s ease-in-out, -webkit-text-fill-color 2.62s ease-in-out; }
+
+/* меню выбора */
+@keyframes askOpen {
+  0%   { transform:translate(-50%,-50%) scale(.2,.004); opacity:0; filter:brightness(3); }
+  45%  { transform:translate(-50%,-50%) scale(1,.004); opacity:1; filter:brightness(3); }
+  100% { transform:translate(-50%,-50%) scale(1,1); opacity:1; filter:none; }
+}
+#termAsk.show:not(.respawn-collapse) { animation:askOpen .5s cubic-bezier(.2,.8,.2,1) backwards; }
+.termTitle {
+  position:relative; z-index:1; font:400 clamp(20px,3.4vw,30px)/1 Georgia,"Times New Roman",serif;
+  letter-spacing:.34em; padding-left:.34em; color:#e8645e;
+  text-shadow:0 0 18px rgba(200,50,46,.45), 1.5px 0 rgba(255,80,80,.25), -1.5px 0 rgba(90,190,255,.18);
+}
+#termAsk.show .termTitle { animation:termTypeIn .9s steps(10) .3s backwards, titleFlick 5s steps(1) 1.4s infinite; }
+@keyframes termTypeIn { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } }
+@keyframes titleFlick { 0%,93%,100% { opacity:1; } 94% { opacity:.4; } 95% { opacity:1; } 97% { opacity:.6; } 98% { opacity:1; } }
+#termAsk.show .termBtn { animation:btnIn .55s cubic-bezier(.2,.8,.2,1) backwards; }
+#termAsk.show #btnYes { animation-delay:.85s; }
+#termAsk.show #btnNo  { animation-delay:1s; }
+@keyframes btnIn { from { opacity:0; transform:translateY(10px); filter:blur(3px); } }
+.termBtn { position:relative; overflow:hidden; }
+.termBtn::after { content:''; position:absolute; top:0; bottom:0; left:-60%; width:40%; opacity:0; pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent); transform:skewX(-20deg); }
+.termBtn:hover::after { animation:btnSweep .9s ease; }
+@keyframes btnSweep { 0% { left:-60%; opacity:1; } 100% { left:140%; opacity:1; } }
+.termBtn:focus-visible { outline:1px dashed rgba(232,100,94,.7); outline-offset:4px; }
+
+/* «Возвращение»: свечение и дыхание */
+#message { position:relative; }
+#message::before {
+  content:''; position:absolute; left:50%; top:50%; width:min(90vw,900px); height:min(50vh,420px); z-index:-1;
+  transform:translate(-50%,-50%) scale(.6); opacity:0; filter:blur(10px); pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(190,225,235,.17),transparent 68%);
+  transition:opacity 1.6s ease, transform 2.6s ease;
+}
+#message.show::before { opacity:1; transform:translate(-50%,-50%) scale(1.1); }
+#title { animation:titleIn 1.4s ease both, titleGlow 3.4s ease-in-out infinite; }
+@keyframes titleGlow {
+  0%,100% { text-shadow:0 0 26px rgba(190,220,225,.22), 0 0 3px rgba(220,235,235,.35); }
+  50%     { text-shadow:0 0 46px rgba(200,230,235,.45), 0 0 4px rgba(230,242,242,.55); }
+}
+
+/* кнопка звука */
+
+@media (prefers-reduced-motion: reduce) {
+  #flicker, #tear, #introBtn::before, #introBtn::after { display:none; }
+  #crt::before, #crt::after { animation:none; }
+}
 </style>
 </head>
 <body>
@@ -247,6 +369,15 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 </div>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
+    <filter id="aber" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
+      <feOffset id="aberR" in="r" dx="0" dy="0" result="r2"/>
+      <feOffset id="aberB" in="b" dx="0" dy="0" result="b2"/>
+      <feBlend in="r2" in2="g" mode="screen" result="rg"/>
+      <feBlend in="rg" in2="b2" mode="screen"/>
+    </filter>
     <filter id="brushGrunge" x="-15%" y="-25%" width="130%" height="150%">
       <feTurbulence type="fractalNoise" baseFrequency="0.045 0.16" numOctaves="3" seed="17" result="noise"/>
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G"/>
@@ -257,12 +388,14 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 <div id="screen">
   <canvas id="world"></canvas>
   <div id="crt"></div>
+  <div id="flicker"></div>
+  <div id="tear"></div>
   <div id="vignettePulse"></div>
   <div id="deathBand">
     <canvas id="bandWavesCanvas"></canvas>
     <div id="bandText">
       <div id="titleWrap">
-        <div id="bandTitle"><span class="bend">СМЕРТЬ</span></div>
+        <div id="bandTitle" data-text="СМЕРТЬ"><span class="bend">СМЕРТЬ</span></div>
         <canvas id="oozeCanvas"></canvas>
       </div>
       <div id="bandCaption"><span class="termPrompt blink">&gt;</span> <span id="bandCaptionText"></span><span class="termCursor blink">▋</span></div>
@@ -282,9 +415,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
 <audio id="bgMusic" preload="auto"></audio>
 <div id="whitePeak"></div>
+<div id="bootCover"></div>
 
 <div id="termAsk" role="dialog" aria-label="Выбор после смерти">
   <canvas id="termFrameCanvas" aria-hidden="true"></canvas>
+  <div class="termTitle">ВЫ ПОГИБЛИ</div>
   <div class="termChoices">
     <button id="btnYes" class="termBtn"><span class="termBtnLabel">ВОЗРОДИТЬСЯ [Y]</span></button>
     <button id="btnNo" class="termBtn"><span class="termBtnLabel">ГЛАВНОЕ МЕНЮ [N]</span></button>
@@ -335,11 +470,18 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const DEATH_AT = 4.24;
   const TITLE_TYPE_STEP = 0.065, CAPTION_TYPE_STEP = 0.039, BAND_TYPE_STEP = 0.039;
   const INITIAL_SPEED = 1.45, RETURN_SPEED = 1.3;
-  const SHOW_OOZE = true, SHOW_LOADING = false, SHOW_METEOR = false;
+  const SHOW_OOZE = false, SHOW_LOADING = false, SHOW_METEOR = false;
   const SHOW_MOON_BLINK = true, SHOW_CAT_PUPIL = false;
   const T_LOAD = 11.4, T_BAND_EXIT = 12.6, T_CHOICE = 13.7;
   const T_ZOOM = 18.0, T_OFF = T_ZOOM + 3.6, T_FADE = T_ZOOM + 4.2;
   let choiceClosed = false;
+  const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let hitEnv = 0, deathK = 0, lightK = 0, deathHitDone = false;
+  const ecgBeats = [];
+  let abOn = false, lastAb = 0, nextTearAt = 0;
+  const aberR = document.getElementById('aberR'), aberB = document.getElementById('aberB');
+  const tearEl = document.getElementById('tear');
+  const bootCover = document.getElementById('bootCover');
   let respawnSent = false;
   const BAND_TITLE_TEXT = 'СМЕРТЬ';
   const GLITCH_CHARS = '§#%&@*/\\|=+<>';
@@ -377,6 +519,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   /* ---------- sfx ---------- */
   let sfxCtx = null;
+  let muted = false;
+  function outNode(c) {
+    if (!c._master) { c._master = c.createGain(); c._master.gain.value = muted ? 0 : 1; c._master.connect(c.destination); }
+    return c._master;
+  }
   function ensureSfxContext() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -398,7 +545,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     g.gain.setValueAtTime(0.001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    osc.connect(g); g.connect(sfxCtx.destination);
+    osc.connect(g); g.connect(outNode(sfxCtx));
     osc.start(t); osc.stop(t + 0.24);
   }
 
@@ -418,7 +565,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     lp.type = 'lowpass'; lp.frequency.value = 500;
     windGain = sfxCtx.createGain();
     windGain.gain.value = 0.0001;
-    windSrc.connect(lp); lp.connect(windGain); windGain.connect(sfxCtx.destination);
+    windSrc.connect(lp); lp.connect(windGain); windGain.connect(outNode(sfxCtx));
     windSrc.start();
   }
   function playCrackle(vol = 0.025, hpFreq = 900) {
@@ -431,7 +578,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    osc.connect(g); g.connect(sfxCtx.destination);
+    osc.connect(g); g.connect(outNode(sfxCtx));
     osc.start(t); osc.stop(t + 0.06);
   }
 
@@ -456,7 +603,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const g = sfxCtx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 3.5 / RETURN_SPEED);
     osc1.connect(shaper); osc2.connect(shaper); sub.connect(lp);
-    shaper.connect(lp); lp.connect(g); g.connect(sfxCtx.destination);
+    shaper.connect(lp); lp.connect(g); g.connect(outNode(sfxCtx));
     osc1.start(t); osc2.start(t); sub.start(t);
     humNodes = { osc1, osc2, sub, g };
   }
@@ -500,7 +647,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (!ctx || respawnHoverAudio) return;
     const bus = ctx.createGain();
     bus.gain.value = 1;
-    bus.connect(ctx.destination);
+    bus.connect(outNode(ctx));
     respawnHoverAudio = { ctx, bus };
   }
 
@@ -529,7 +676,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     sub.frequency.setValueAtTime(21, t); sub.frequency.linearRampToValueAtTime(29, t + 2.4);
     lp.type = 'lowpass'; lp.frequency.value = 140;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 0.35);
-    osc.connect(lp); sub.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    osc.connect(lp); sub.connect(lp); lp.connect(g); g.connect(outNode(ctx));
     osc.start(t); sub.start(t);
     menuHoverAudio = { ctx, osc, sub, g };
   }
@@ -716,6 +863,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     parY += (mouseNY - parY) * 0.06;
     wind = Math.sin(s * 0.13) * 0.6 + Math.sin(s * 0.37 + 1.7) * 0.4;
     const fogK = 1 + Math.min(1, s / 14) * 0.8;
+    const snowK = 1 - 0.85 * deathK; /* после смерти снег почти замирает */
     ensureWind();
     if (windGain && sfxCtx) {
       const wg = s < T_ZOOM ? 0.004 + Math.abs(wind) * 0.02 : 0.0001;
@@ -754,7 +902,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     ctx.save();
     ctx.translate(mx, my);
     ctx.scale(1, blinkScale);
-    ctx.fillStyle = '#d9e5ea';
+    ctx.fillStyle = deathK > 0.01 ? `rgb(${217 + Math.round(26 * deathK)},${229 - Math.round(52 * deathK)},${234 - Math.round(62 * deathK)})` : '#d9e5ea';
     ctx.beginPath(); ctx.arc(0, 0, moonR, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(150,175,185,.35)';
     ctx.beginPath(); ctx.arc(-H * 0.012, H * 0.008, H * 0.008, 0, Math.PI * 2); ctx.fill();
@@ -828,11 +976,23 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     /* ближний лес */
     for (const t of nearTrees) drawPine(t, '#080d10', true, parX * 18, parY * 8, Math.sin(s * 0.9 + t.x * 0.03) * wind * 9);
     fogBand(s, H * 0.72, H * 0.12, 0.07 * fogK, 2);
+    /* медленно дрейфующий туман */
+    for (let i = 0; i < 4; i++) {
+      const fx = ((s * (8 + i * 4) + i * W * 0.5) % (W * 2)) - W * 0.6;
+      const fy = H * (0.68 + i * 0.045) + Math.sin(s * 0.2 + i) * 6;
+      const fr = W * (0.26 + i * 0.04);
+      const fg = ctx.createRadialGradient(0, 0, 0, 0, 0, fr);
+      fg.addColorStop(0, `rgba(168,190,200,${(0.07 * fogK).toFixed(3)})`);
+      fg.addColorStop(1, 'rgba(168,190,200,0)');
+      ctx.save(); ctx.translate(fx + parX * 10, fy); ctx.scale(1, 0.26);
+      ctx.fillStyle = fg; ctx.fillRect(-fr, -fr, fr * 2, fr * 2);
+      ctx.restore();
+    }
 
     /* снег: два слоя с ветром */
     for (const f of flakes) {
-      f.y += f.s * dt * 60;
-      f.x += (Math.sin(s * 0.6 + f.ph) * 0.35 + (f.back ? 0.15 : 0.5) + wind * (f.back ? 0.4 : 0.9)) * dt * 60;
+      f.y += f.s * dt * 60 * snowK;
+      f.x += (Math.sin(s * 0.6 + f.ph) * 0.35 + (f.back ? 0.15 : 0.5) + wind * (f.back ? 0.4 : 0.9)) * dt * 60 * snowK;
       if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
       if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
       ctx.fillStyle = f.back ? 'rgba(205,220,228,.38)' : 'rgba(228,240,246,.78)';
@@ -845,6 +1005,23 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       ctx.fillRect(0, 0, W, H);
     }
 
+    if (deathK > 0.01) { /* мир гаснет: красный отлив по краям и серая вуаль */
+      const rg = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.95);
+      rg.addColorStop(0, 'rgba(60,8,8,0)');
+      rg.addColorStop(1, `rgba(70,8,8,${(0.3 * deathK).toFixed(3)})`);
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `rgba(40,44,46,${(0.16 * deathK).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+    }
+    if (hitEnv > 0.01) {
+      ctx.fillStyle = `rgba(255,70,64,${(hitEnv * (REDUCED ? 0.1 : 0.34)).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (lightK > 0.01) { /* на возвращении сверху пробивается холодный свет */
+      const lg = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, H * 0.9);
+      lg.addColorStop(0, `rgba(210,232,240,${(0.16 * lightK).toFixed(3)})`);
+      lg.addColorStop(1, 'rgba(210,232,240,0)');
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    }
     if (Math.random() < 0.0015) lightning = 1;
     lightning *= Math.pow(0.02, dt);
     if (lightning > 0.01) {
@@ -859,6 +1036,84 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       const a = Math.max(0, Math.min(1, noiseT / 0.25, (0.8 - noiseT) / 0.25));
       drawNoise(0.18 * a);
     }
+  }
+
+  /* ---------- доработка: удар смерти, ЭКГ, аберрация, звук ---------- */
+  function playHit() {
+    const c = ensureSfxContext();
+    if (!c) return;
+    ensureNoise();
+    const t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(24, t + 0.5);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.4, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(g); g.connect(outNode(c)); o.start(t); o.stop(t + 0.65);
+    if (noiseBuffer) {
+      const n = c.createBufferSource(); n.buffer = noiseBuffer;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(120, t + 0.35);
+      const ng = c.createGain();
+      ng.gain.setValueAtTime(0.16, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      n.connect(lp); lp.connect(ng); ng.connect(outNode(c)); n.start(t); n.stop(t + 0.45);
+    }
+  }
+  function triggerDeathHit() {
+    hitEnv = 1;
+    ecgBeats.push({ t: DEATH_AT, a: 1.3 });
+    if (bandTitleText) {
+      bandTitleText.classList.remove('slam'); void bandTitleText.offsetWidth; bandTitleText.classList.add('slam');
+      setTimeout(() => bandTitleText.classList.remove('slam'), 700);
+    }
+  }
+  function setAberration(ab) {
+    if (ab > 0.25) {
+      if (Math.abs(ab - lastAb) > 0.12) {
+        aberR.setAttribute('dx', ab.toFixed(2)); aberB.setAttribute('dx', (-ab).toFixed(2)); lastAb = ab;
+      }
+      if (!abOn) { canvas.style.filter = 'url(#aber)'; abOn = true; }
+    } else if (abOn) { canvas.style.filter = ''; abOn = false; lastAb = 0; }
+  }
+  function bootFx() {
+    bootCover.classList.remove('on'); void bootCover.offsetWidth; bootCover.classList.add('on');
+  }
+  /* ЭКГ в полосе: удары слабеют, потом снова учащаются, потом — ровная линия */
+  function ecgShape(dt) {
+    const g = (x, m, w) => Math.exp(-(((x - m) / w) ** 2));
+    return -0.12 * g(dt, -0.05, 0.016) + 1.0 * g(dt, 0, 0.011) - 0.28 * g(dt, 0.04, 0.013) + 0.2 * g(dt, 0.2, 0.05);
+  }
+  function ecgAt(tt) {
+    let v = 0;
+    for (const b of ecgBeats) { const d = tt - b.t; if (d > -0.12 && d < 0.55) v += b.a * ecgShape(d); }
+    return v;
+  }
+  function drawEcg(s, padX, pad, bw, bh, topY, botY) {
+    if (returnPlaying || s < DEATH_AT - 0.1) return;
+    while (ecgBeats.length && ecgBeats[0].t < s - 14) ecgBeats.shift();
+    const y0 = pad + bh * 0.8, A = bh * 0.085, speed = 170;
+    const headX = padX + bw * 0.88, x1 = padX + 40;
+    const alpha = Math.min(1, (s - (DEATH_AT - 0.1)) / 0.6);
+    wctx.save();
+    wctx.beginPath(); /* линия не выходит за волны полосы */
+    wctx.moveTo(padX, topY(padX) + 10);
+    for (let x = padX; x <= padX + bw; x += 12) wctx.lineTo(x, topY(x) + 10);
+    for (let x = padX + bw; x >= padX; x -= 12) wctx.lineTo(x, botY(x) - 10);
+    wctx.closePath(); wctx.clip();
+    const grad = wctx.createLinearGradient(x1, 0, headX, 0);
+    grad.addColorStop(0, 'rgba(214,72,66,0)');
+    grad.addColorStop(0.35, 'rgba(214,72,66,.5)');
+    grad.addColorStop(1, 'rgba(240,110,100,.95)');
+    wctx.strokeStyle = grad; wctx.lineWidth = 1.6; wctx.lineJoin = 'round';
+    wctx.globalAlpha = alpha; wctx.shadowColor = 'rgba(220,60,54,.7)'; wctx.shadowBlur = 8;
+    wctx.beginPath();
+    for (let x = x1; x <= headX; x += 3) {
+      const y = y0 - ecgAt(s - (headX - x) / speed) * A;
+      if (x === x1) wctx.moveTo(x, y); else wctx.lineTo(x, y);
+    }
+    wctx.stroke();
+    wctx.fillStyle = 'rgba(255,175,165,.95)';
+    wctx.beginPath(); wctx.arc(headX, y0 - ecgAt(s) * A, 2.4, 0, Math.PI * 2); wctx.fill();
+    wctx.restore();
   }
 
   /* ---------- band waves ---------- */
@@ -895,6 +1150,56 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     wctx.quadraticCurveTo(padX - cap, pad + bh / 2, padX, topY(padX));
     wctx.closePath();
     wctx.fill();
+    drawEcg(nowSec, padX, pad, bw, bh, topY, botY);
+  }
+
+  function termFramePoint(d, left, top, right, bottom, radius) {
+    const sx = right - left - radius * 2;
+    const sy = bottom - top - radius * 2;
+    const arc = Math.PI * radius / 2;
+    let v = d;
+    if (v <= sx) return { x: left + radius + v, y: top, nx: 0, ny: -1 };
+    v -= sx;
+    if (v <= arc) {
+      const a = -Math.PI / 2 + v / radius;
+      return { x: right - radius + Math.cos(a) * radius, y: top + radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+    }
+    v -= arc;
+    if (v <= sy) return { x: right, y: top + radius + v, nx: 1, ny: 0 };
+    v -= sy;
+    if (v <= arc) {
+      const a = v / radius;
+      return { x: right - radius + Math.cos(a) * radius, y: bottom - radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+    }
+    v -= arc;
+    if (v <= sx) return { x: right - radius - v, y: bottom, nx: 0, ny: 1 };
+    v -= sx;
+    if (v <= arc) {
+      const a = Math.PI / 2 + v / radius;
+      return { x: left + radius + Math.cos(a) * radius, y: bottom - radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+    }
+    v -= arc;
+    if (v <= sy) return { x: left, y: bottom - radius - v, nx: -1, ny: 0 };
+    v -= sy;
+    const a = Math.PI + v / radius;
+    return { x: left + radius + Math.cos(a) * radius, y: top + radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+  }
+
+  function traceTermFrame(left, top, right, bottom, radius, time) {
+    const r = Math.max(1, Math.min(radius, (right - left) / 2, (bottom - top) / 2));
+    const perimeter = 2 * (right - left - 2 * r) + 2 * (bottom - top - 2 * r) + 2 * Math.PI * r;
+    const count = Math.max(64, Math.ceil(perimeter / 6));
+    termFrameCtx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const d = i / count * perimeter;
+      const p = termFramePoint(d, left, top, right, bottom, r);
+      const phase = d / perimeter * Math.PI * 2;
+      const wave = Math.sin(phase * 5 - time * 2.2) * 2.5 + Math.sin(phase * 9 + time * 1.1) * 1.2;
+      const x = p.x + p.nx * wave;
+      const y = p.y + p.ny * wave;
+      if (i === 0) termFrameCtx.moveTo(x, y); else termFrameCtx.lineTo(x, y);
+    }
+    termFrameCtx.closePath();
   }
 
   function drawTermFrame(nowSec) {
@@ -912,25 +1217,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
     const c = termFrameCtx;
     c.clearRect(0, 0, ww, wh);
-    const base = 5, cap = 22;
-    const amp = Math.min(0.45, bh / 180);
-    const t = nowSec * 0.55;
-    const taper = x => {
-      const edge = Math.max(0, Math.min(1, Math.min(x - padX, padX + bw - x) / 60));
-      return edge * edge * (3 - 2 * edge);
-    };
-    const topY = x => padY - base - (Math.sin(x * 0.012 + t * 1.8) * 16 + Math.sin(x * 0.029 - t * 1.1 + 1.2) * 11 + Math.cos(x * 0.006 + t * 0.7) * 9) * amp * taper(x);
-    const botY = x => padY + bh + base + (Math.sin(x * 0.014 - t * 1.6 + 0.6) * 17 + Math.cos(x * 0.025 + t * 1.3) * 11 + Math.sin(x * 0.007 - t * 0.8) * 9) * amp * taper(x);
+    const left = 16, top = 12, right = ww - 16, bottom = wh - 12;
+    c.shadowBlur = 0;
+    traceTermFrame(left, top, right, bottom, 14, nowSec);
     c.fillStyle = '#020303';
-    c.beginPath();
-    c.moveTo(padX, topY(padX));
-    for (let x = padX; x <= padX + bw; x += 10) c.lineTo(x, topY(x));
-    c.lineTo(padX + bw, topY(padX + bw));
-    c.quadraticCurveTo(padX + bw + cap, padY + bh / 2, padX + bw, botY(padX + bw));
-    for (let x = padX + bw; x >= padX; x -= 10) c.lineTo(x, botY(x));
-    c.lineTo(padX, botY(padX));
-    c.quadraticCurveTo(padX - cap, padY + bh / 2, padX, topY(padX));
-    c.closePath();
     c.fill();
   }
 
@@ -1008,6 +1298,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     resetMenuEasterEgg();
     musicPlayedThisRun = false;
     firstBeatDone = false;
+    deathHitDone = false; hitEnv = 0; deathK = 0; lightK = 0; ecgBeats.length = 0;
     lastBandCapCount = -1;
     lastTitleCount = -1;
     lastCapCount = -1;
@@ -1027,14 +1318,14 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     deathBand.style.transform = 'translateY(-50%)';
     bandText.classList.remove('visible');
     titleWrap.classList.remove('gone');
-    bandTitle.classList.remove('slow', 'gray', 'still', 'absorbed');
+    bandTitle.classList.remove('slow', 'gray', 'still', 'absorbed', 'dissolve');
     bandCaption.style.opacity = bandLoad.style.opacity = bandPercent.style.opacity = '0';
     bandCaptionTextEl.textContent = '';
     bandProgress.style.width = '0%';
     message.classList.remove('show');
     messageTitleText.textContent = '';
     captionTextEl.textContent = '';
-    termAsk.classList.remove('show', 'respawn-collapse', 'menu-enter');
+    termAsk.classList.remove('show', 'respawn-collapse');
     btnYes.style.display = ''; btnNo.style.display = '';
     choiceClosed = false;
     respawnSent = false;
@@ -1061,7 +1352,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const s = returnPlaying ? 15.3 + (rawS - 15.3) * timeScale : initialS;
     const dt = (lastNowMs === null ? 0.016 : Math.min(0.05, (nowMs - lastNowMs) / 1000)) * timeScale;
     lastNowMs = nowMs;
-    beatEnv *= Math.pow(0.0025, dt); /* быстрое затухание ~0.25s */
+    beatEnv *= Math.pow(0.0025, dt);
+    if (!deathHitDone && !returnPlaying && s >= DEATH_AT) { deathHitDone = true; triggerDeathHit(); }
+    hitEnv *= Math.pow(0.0008, dt);
+    deathK = returnPlaying ? 0 : Math.min(1, Math.max(0, (s - DEATH_AT) / 0.6)) * (s < T_BAND_EXIT ? 1 : Math.max(0, 1 - (s - T_BAND_EXIT) / 2.4));
+    lightK = returnPlaying ? Math.min(1, Math.max(0, (s - 15.3) / 2.2)) : 0; /* быстрое затухание ~0.25s */
 
     /* фаза силы ударов */
     let beatStrength = 0;
@@ -1093,7 +1388,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
     if (s >= 8.8 && s < T_BAND_EXIT) {
       bandTitle.classList.remove('slow');
-      bandTitle.classList.add('still');
+      bandTitle.classList.add('still', 'dissolve');
       if (SHOW_OOZE) drawOoze(s - 8.8, Math.min(1, (s - 8.8) / 2.6));
     } else if (s >= T_BAND_EXIT) {
       bandTitle.classList.add('absorbed');
@@ -1156,11 +1451,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
 
     /* удары */
-    const bucket = s < 6.4 ? Math.floor(s / 0.88) : s < 8.8 ? Math.floor(s / 2.55) : s < 11.4 ? Math.floor(s / 0.52) : -1;
+    const bucket = s < 6.4 ? Math.floor(s / 0.88) : s < 8.8 ? Math.floor(s / 2.55) : -1;
     if (bucket !== -1 && bucket !== lastBeatBucket && s >= DEATH_AT) {
       lastBeatBucket = bucket;
       playBeat(s < 6.4 ? 0.22 : s < 8.8 ? 0.09 : 0.16);
       beatEnv = beatStrength;
+      ecgBeats.push({ t: s, a: beatStrength });
     }
     /* первый удар — выход полосы */
     if (!firstBeatDone && s >= 1.8) {
@@ -1174,13 +1470,14 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (s >= 1.8 && s < 2.9) shake = Math.max(shake, 1 - (s - 1.8) / 1.1);
     if (s >= DEATH_AT && s < 6.4) shake = Math.max(shake, beatEnv * 0.35);
     if (s >= 8.8 && s < 11.4) shake = Math.max(shake, beatEnv * 0.2);
+    shake = Math.max(shake, hitEnv * 1.1);
     if (s >= T_ZOOM && s < T_FADE && returnPlaying) startHum();
     if (s >= T_FADE) stopHum();
     const zoomT = returnPlaying && s >= T_ZOOM ? Math.min(1, (s - T_ZOOM) / 4.4) : 0;
     const zoomE = easeInOut(zoomT);
     const scale = 1 + beatEnv * 0.014 + zoomE * 0.45;
-    const sx = (Math.random() * 2 - 1) * shake * 8;
-    const sy = (Math.random() * 2 - 1) * shake * 8;
+    const sx = (Math.random() * 2 - 1) * shake * 8 * (REDUCED ? 0 : 1);
+    const sy = (Math.random() * 2 - 1) * shake * 8 * (REDUCED ? 0 : 1);
     const offT = returnPlaying && s >= T_OFF ? Math.min(1, (s - T_OFF) / 0.6) : 0;
     const collapseY = 1 - easeIn(offT) * 0.996;
     const lineFade = returnPlaying && s >= T_FADE ? Math.max(0, 1 - (s - T_FADE) / 0.4) : 1;
@@ -1189,7 +1486,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     screen.style.filter = zoomE > 0 ? `blur(${(zoomE * 2.6).toFixed(2)}px) brightness(${(1 + zoomE * 0.7).toFixed(3)})` : 'none';
 
     /* глитчи всего, кроме засвета, во время засветления */
-    if (zoomT > 0 && zoomT < 1) {
+    if (!REDUCED && zoomT > 0 && zoomT < 1) {
       const g = zoomT;
       const jitter = () => (Math.random() * 2 - 1);
       const strong = g > 0.55;
@@ -1217,7 +1514,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
 
     /* виньетка в такт */
-    vignettePulse.style.opacity = (beatEnv * 0.25).toFixed(3);
+    vignettePulse.style.opacity = Math.min(1, beatEnv * 0.25 + hitEnv * 0.65).toFixed(3);
+    setAberration((hitEnv * 7 + (!returnPlaying && s >= DEATH_AT && s < 11.4 ? beatEnv * 2.2 : 0) + zoomE * 6) * (REDUCED ? 0.3 : 1));
 
     /* белая вспышка финала */
     const peak = zoomT > 0 ? easeIn(Math.min(1, (s - T_ZOOM) / 3.1)) : 0;
@@ -1225,13 +1523,18 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     whitePeak.style.transform = `scaleY(${collapseY.toFixed(4)})`;
 
     if (s >= T_CHOICE && !returnPlaying && !respawnTransition && !choiceClosed) {
-      if (!termAsk.classList.contains('show')) termAsk.classList.add('menu-enter');
       termAsk.classList.add('show');
     } else if (returnPlaying) {
-      termAsk.classList.remove('show', 'respawn-collapse', 'menu-enter');
+      termAsk.classList.remove('show', 'respawn-collapse');
     }
     updateMenuEasterEgg(nowMs, s);
     drawTermFrame(nowMs * 0.001);
+    if (!REDUCED && nowMs >= nextTearAt) { /* редкие «срывы» развёртки, чаще — в агонии */
+      tearEl.style.top = (Math.random() * 100).toFixed(1) + '%';
+      tearEl.style.height = (6 + Math.random() * 26).toFixed(0) + 'px';
+      tearEl.classList.remove('go'); void tearEl.offsetWidth; tearEl.classList.add('go');
+      nextTearAt = nowMs + (s >= DEATH_AT && s < 11.4 && !returnPlaying ? 1200 + Math.random() * 2400 : 4000 + Math.random() * 7000);
+    }
     updateRespawnHeartbeat(nowMs);
 
     if (returnPlaying && s >= T_FADE + 0.4 && !respawnSent) {
@@ -1250,6 +1553,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   function startRun() {
     resetState();
+    bootFx();
     runStartMs = performance.now();
     lastNowMs = null;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1269,7 +1573,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     resetMenuEasterEgg();
     returnPlaying = true;
     respawnSent = false;
-    termAsk.classList.remove('show', 'respawn-collapse', 'menu-enter');
+    termAsk.classList.remove('show', 'respawn-collapse');
     runStartMs = (lastNowMs || performance.now()) - 15.3 * 1000;
     lastNowMs = null;
     message.classList.remove('show');
@@ -1285,7 +1589,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     stopRespawnHover();
     stopMenuHover();
     respawnTransition = true;
-    termAsk.classList.remove('menu-enter');
     termAsk.classList.add('respawn-collapse');
     setTimeout(() => {
       termAsk.classList.remove('respawn-collapse');
@@ -1306,7 +1609,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       return;
     }
     choiceClosed = true;
-    termAsk.classList.remove('show', 'respawn-collapse', 'menu-enter');
+    termAsk.classList.remove('show', 'respawn-collapse');
     try { window.close(); } catch (_) {}
     if (!window.closed) startRun();
   }
@@ -1341,6 +1644,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     startRun();
     rafId = requestAnimationFrame(frame);
     setTimeout(() => { introScreen.style.display = 'none'; }, 340);
+  });
+  introScreen.addEventListener('click', e => { if (e.target !== introBtn) introBtn.click(); });
+  window.addEventListener('keydown', e => {
+    if (introActive && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); introBtn.click(); return; }
   });
 })();
 </script>
