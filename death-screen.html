@@ -199,16 +199,28 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   60% { transform:translate(-1px,-0.5px); }
   80% { transform:translate(1px,0.5px); }
 }
-#introScreen { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; overflow:hidden; background:radial-gradient(ellipse at center,#080808 0%,#000 72%); }
-#introScreen::before { content:''; position:absolute; inset:0; z-index:0; pointer-events:none; background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px); opacity:.45; }
-#introScreen::after { content:''; position:absolute; left:0; right:0; top:-25%; height:20%; z-index:0; pointer-events:none; background:linear-gradient(180deg,transparent,rgba(255,255,255,.035),transparent); animation:introScan 5.5s linear infinite; }
-#introBtn { position:relative; z-index:1; max-width:92vw; padding:24px 30px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.018); color:#fff; font:400 clamp(18px,4vw,44px)/1.2 Arial,sans-serif; letter-spacing:.04em; text-align:center; white-space:nowrap; cursor:pointer; filter:blur(.25px); text-shadow:0 0 14px rgba(255,255,255,.2); animation:introJitter 3.4s ease-in-out infinite,introGlitch 3.8s steps(1,end) infinite,introFlicker 6.7s steps(1,end) infinite; }
-#introBtn::before, #introBtn::after { content:attr(data-text); position:absolute; left:30px; top:24px; width:calc(100% - 60px); pointer-events:none; opacity:.22; white-space:nowrap; }
-#introBtn::before { color:#fff; clip-path:inset(0 0 58% 0); transform:translate(-2px,0); animation:introSliceA 2.9s steps(1,end) infinite; }
-#introBtn::after { color:#fff; clip-path:inset(58% 0 0 0); transform:translate(2px,0); animation:introSliceB 3.4s steps(1,end) infinite; }
-@keyframes introJitter {
-  0%,100% { transform:translate(0,0); }
-  50% { transform:translate(1px,0); }
+#introScreen { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:24px; background:#000; }
+.crt { position:relative; width:640px; max-width:100%; aspect-ratio:4 / 3; overflow:hidden; border-radius:28px; background:#0c1410; color:#8affb3; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; box-shadow:inset 0 0 80px rgba(0,0,0,.9),0 0 40px rgba(138,255,179,.04); }
+.crt::before { content:''; position:absolute; inset:0; pointer-events:none; z-index:2; background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.32) 3px,rgba(0,0,0,.32) 4px); animation:crtScanDrift 8s linear infinite; }
+.crt::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:3; background:radial-gradient(circle at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.72) 100%); animation:crtFlicker .14s infinite alternate; }
+.crt-content { position:relative; z-index:1; height:100%; display:grid; place-content:center; gap:18px; text-align:center; padding:24px; }
+.chromatic { position:relative; text-shadow:-1.5px 0 rgba(255,60,60,.65),1.5px 0 rgba(60,220,255,.65); }
+#introBtn { position:relative; max-width:100%; padding:18px; border:0; background:transparent; color:#fff; font:400 clamp(18px,4vw,44px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; text-align:center; white-space:nowrap; cursor:pointer; animation:introGlitch 4.8s steps(1,end) infinite; }
+#introBtn::before, #introBtn::after { content:attr(data-text); position:absolute; left:18px; top:18px; width:calc(100% - 36px); pointer-events:none; opacity:.16; white-space:nowrap; text-shadow:none; }
+#introBtn::before { color:#fff; clip-path:inset(0 0 58% 0); transform:translate(-2px,0); animation:introSliceA 3.7s steps(1,end) infinite; }
+#introBtn::after { color:#fff; clip-path:inset(58% 0 0 0); transform:translate(2px,0); animation:introSliceB 4.3s steps(1,end) infinite; }
+.crt-cursor { color:#8affb3; font:16px ui-monospace,SFMono-Regular,Menlo,monospace; animation:crtCursor 1s steps(1) infinite; }
+@keyframes crtScanDrift {
+  from { transform:translateY(0); }
+  to { transform:translateY(16px); }
+}
+@keyframes crtFlicker {
+  from { opacity:.96; }
+  to { opacity:1; }
+}
+@keyframes crtCursor {
+  0%,49% { opacity:1; }
+  50%,100% { opacity:0; }
 }
 @keyframes introGlitch {
   0%,92%,100% { clip-path:inset(0); }
@@ -226,16 +238,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   46%,54% { transform:translate(-3px,1px); clip-path:inset(42% 0 18% 0); }
   58% { transform:translate(2px,0); clip-path:inset(58% 0 0 0); }
 }
-@keyframes introScan {
-  from { transform:translateY(0); }
-  to { transform:translateY(650%); }
-}
-@keyframes introFlicker {
-  0%,95%,100% { opacity:1; }
-  96% { opacity:.78; }
-  97% { opacity:1; }
-  98% { opacity:.9; }
-}
 #noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; background:#000; }
 
 #whitePeak { position:fixed; inset:0; z-index:15; pointer-events:none; background:#fff; opacity:0; }
@@ -243,7 +245,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 </head>
 <body>
 <div id="introScreen">
-  <button id="introBtn" type="button" data-text="нажмите что бы продолжить" aria-label="нажмите что бы продолжить">нажмите что бы продолжить</button>
+  <div class="crt">
+    <div class="crt-content">
+      <button id="introBtn" class="chromatic" type="button" data-text="нажмите что бы продолжить" aria-label="нажмите что бы продолжить">нажмите что бы продолжить</button>
+      <div class="crt-cursor" aria-hidden="true">▋</div>
+    </div>
+  </div>
 </div>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
