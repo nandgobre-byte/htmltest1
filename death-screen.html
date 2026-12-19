@@ -177,22 +177,16 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 .termPrompt { color:rgba(200,80,74,.75); margin-right:6px; }
 .termCursor { color:rgba(207,216,216,.6); margin-left:2px; }
 #termAsk { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:21; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; width:min(560px,86vw); padding:24px; border:0; background:transparent; box-shadow:none; }
-#termAsk::before, #termAsk::after { content:''; position:absolute; z-index:0; pointer-events:none; clip-path:polygon(0 10%,5% 4%,12% 7%,20% 2%,28% 6%,36% 3%,44% 7%,52% 2%,60% 6%,68% 3%,76% 7%,84% 2%,92% 6%,100% 3%,98% 20%,100% 38%,98% 55%,100% 73%,98% 90%,92% 96%,84% 93%,76% 98%,68% 94%,60% 98%,52% 93%,44% 97%,36% 92%,28% 98%,20% 93%,12% 97%,5% 92%,0 96%,2% 78%,0 60%,2% 42%,0 24%); }
-#termAsk::before { inset:-12px -16px; background:rgba(175,190,190,.28); filter:drop-shadow(0 0 18px rgba(0,0,0,.55)); }
-#termAsk::after { inset:-10px -14px; background:#020303; }
+#termFrameCanvas { position:absolute; left:-28px; top:-24px; z-index:0; pointer-events:none; display:block; }
 #termAsk.show { display:flex; }
 .termChoices { position:relative; z-index:1; display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
 .termBtn { background:rgba(180,200,200,.035); border:1px solid rgba(195,210,210,.35); color:#d5d8d8; font:14px Arial,sans-serif; padding:12px 18px; letter-spacing:.08em; cursor:pointer; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
 .termBtn:hover { background:rgba(200,220,220,.09); border-color:rgba(220,230,230,.7); color:#e8eeee; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
-#btnYes:hover { color:#e8645e; border-color:rgba(232,100,94,.8); background:rgba(120,25,25,.12); text-shadow:0 0 12px rgba(232,100,94,.35); animation:respawnHeartbeat 1.15s ease-in-out infinite; }
-#btnNo:hover { color:#e8eeee; border-color:rgba(190,220,230,.65); background:rgba(200,220,220,.07); box-shadow:0 0 14px rgba(190,220,225,.12); animation:menuAberration 1.8s steps(2,end) infinite,menuShake 2.2s ease-in-out infinite; }
-@keyframes respawnHeartbeat {
-  0%,100% { transform:scale(1); box-shadow:0 0 0 rgba(200,50,46,0); }
-  14% { transform:scale(1.035); box-shadow:0 0 18px rgba(200,50,46,.28); }
-  28% { transform:scale(1); box-shadow:0 0 5px rgba(200,50,46,.12); }
-  42% { transform:scale(1.02); box-shadow:0 0 12px rgba(200,50,46,.2); }
-  56% { transform:scale(1); box-shadow:0 0 0 rgba(200,50,46,0); }
-}
+.termBtnLabel { display:inline-block; transform-origin:50% 50%; }
+#btnYes { transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 0s; }
+#btnYes:hover { color:#e8645e; border-color:rgba(232,100,94,.8); background:rgba(120,25,25,.12); text-shadow:0 0 12px rgba(232,100,94,.35); }
+#btnNo:hover { color:#e8eeee; border-color:rgba(190,220,230,.65); background:rgba(200,220,220,.07); box-shadow:0 0 14px rgba(190,220,225,.12); }
+#btnNo:hover .termBtnLabel { animation:menuAberration 1.1s steps(2,end) infinite,menuShake 0.55s steps(2,end) infinite; }
 @keyframes menuAberration {
   0%,100% { text-shadow:-1px 0 rgba(255,80,80,.65),1px 0 rgba(80,220,255,.65),0 0 12px rgba(190,220,225,.5); }
   35% { text-shadow:-2px 0 rgba(255,80,80,.7),2px 0 rgba(80,220,255,.7),0 0 16px rgba(190,220,225,.6); }
@@ -200,10 +194,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 }
 @keyframes menuShake {
   0%,100% { transform:translate(0,0); }
-  20% { transform:translate(-1px,1px); }
-  40% { transform:translate(1px,-1px); }
-  60% { transform:translate(-2px,1px); }
-  80% { transform:translate(2px,-1px); }
+  20% { transform:translate(-1px,0.5px); }
+  40% { transform:translate(1px,-0.5px); }
+  60% { transform:translate(-1px,-0.5px); }
+  80% { transform:translate(1px,0.5px); }
 }
 #noiseTrans { position:fixed; inset:0; z-index:23; display:none; width:100%; height:100%; background:#000; }
 
@@ -251,9 +245,10 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 <div id="whitePeak"></div>
 
 <div id="termAsk" role="dialog" aria-label="Выбор после смерти">
+  <canvas id="termFrameCanvas" aria-hidden="true"></canvas>
   <div class="termChoices">
-    <button id="btnYes" class="termBtn">ВОЗРОДИТЬСЯ [Y]</button>
-    <button id="btnNo" class="termBtn">ГЛАВНОЕ МЕНЮ [N]</button>
+    <button id="btnYes" class="termBtn"><span class="termBtnLabel">ВОЗРОДИТЬСЯ [Y]</span></button>
+    <button id="btnNo" class="termBtn"><span class="termBtnLabel">ГЛАВНОЕ МЕНЮ [N]</span></button>
   </div>
 </div>
 
@@ -291,6 +286,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const TITLE_FULL = 'Возвращение';
   const CAP_FULL = 'СИГНАЛ СТАБИЛИЗИРОВАН';
   const termAsk = document.getElementById('termAsk');
+  const termFrameCanvas = document.getElementById('termFrameCanvas');
+  const termFrameCtx = termFrameCanvas.getContext('2d');
   const btnYes = document.getElementById('btnYes');
   const btnNo = document.getElementById('btnNo');
   const T_ZOOM = 18.0, T_OFF = T_ZOOM + 3.6, T_FADE = T_ZOOM + 4.2;
@@ -332,6 +329,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   /* ---------- sfx ---------- */
   let sfxCtx = null;
+  function ensureSfxContext() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    sfxCtx = sfxCtx || new AC();
+    if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+    return sfxCtx;
+  }
   function playBeat(vol = 0.22) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -416,6 +420,144 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     nodes.g.gain.setValueAtTime(Math.max(0.0001, nodes.g.gain.value), t);
     nodes.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
     setTimeout(() => { try { nodes.osc1.stop(); nodes.osc2.stop(); nodes.sub.stop(); } catch (_) {} }, 500);
+  }
+
+  const HEARTBEAT_PERIOD = 1.15;
+  const HEARTBEAT_PEAKS = [0.14, 0.42];
+  let respawnHoverActive = false, respawnHoverStart = 0, respawnHoverNextBeat = 0;
+  let respawnHoverAudio = null, menuHoverActive = false, menuHoverAudio = null;
+
+  function heartbeatBeatTime(index) {
+    return Math.floor(index / 2) * HEARTBEAT_PERIOD + HEARTBEAT_PEAKS[index % 2] * HEARTBEAT_PERIOD;
+  }
+
+  function playRespawnHoverBeat(when, vol) {
+    const audio = respawnHoverAudio;
+    if (!audio || audio.ctx.state !== 'running') return;
+    const t = Math.max(audio.ctx.currentTime, when);
+    const osc = audio.ctx.createOscillator();
+    const g = audio.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(58, t);
+    osc.frequency.exponentialRampToValueAtTime(32, t + 0.16);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(g); g.connect(audio.bus);
+    osc.start(t); osc.stop(t + 0.22);
+  }
+
+  function startRespawnHoverAudio() {
+    const ctx = ensureSfxContext();
+    if (!ctx || respawnHoverAudio) return;
+    ensureNoise();
+    const bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(ctx.destination);
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+    noise.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.006;
+    noise.connect(gain); gain.connect(bus);
+    noise.start();
+    respawnHoverAudio = { ctx, bus, noise };
+  }
+
+  function stopRespawnHoverAudio() {
+    const audio = respawnHoverAudio;
+    respawnHoverAudio = null;
+    if (!audio) return;
+    const t = audio.ctx.currentTime;
+    try {
+      audio.bus.gain.cancelScheduledValues(t);
+      audio.bus.gain.setValueAtTime(Math.max(0.0001, audio.bus.gain.value), t);
+      audio.bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      audio.noise.stop(t + 0.1);
+    } catch (_) {}
+  }
+
+  function startMenuHoverAudio() {
+    const ctx = ensureSfxContext();
+    if (!ctx || menuHoverAudio) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const sub = ctx.createOscillator();
+    const lp = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = 'sine'; sub.type = 'sine';
+    osc.frequency.setValueAtTime(42, t); osc.frequency.linearRampToValueAtTime(58, t + 2.4);
+    sub.frequency.setValueAtTime(21, t); sub.frequency.linearRampToValueAtTime(29, t + 2.4);
+    lp.type = 'lowpass'; lp.frequency.value = 140;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.025, t + 2.4);
+    osc.connect(lp); sub.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    osc.start(t); sub.start(t);
+    menuHoverAudio = { ctx, osc, sub, g };
+  }
+
+  function stopMenuHoverAudio() {
+    const audio = menuHoverAudio;
+    menuHoverAudio = null;
+    if (!audio) return;
+    const t = audio.ctx.currentTime;
+    try {
+      audio.g.gain.cancelScheduledValues(t);
+      audio.g.gain.setValueAtTime(Math.max(0.0001, audio.g.gain.value), t);
+      audio.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      audio.osc.stop(t + 0.3); audio.sub.stop(t + 0.3);
+    } catch (_) {}
+  }
+
+  function startRespawnHover() {
+    if (respawnHoverActive || returnPlaying || noiseActive || choiceClosed || !termAsk.classList.contains('show')) return;
+    if (menuHoverActive) stopMenuHover();
+    respawnHoverActive = true;
+    respawnHoverStart = performance.now();
+    respawnHoverNextBeat = 0;
+    startRespawnHoverAudio();
+  }
+
+  function stopRespawnHover() {
+    respawnHoverActive = false;
+    btnYes.style.transform = '';
+    btnYes.style.boxShadow = '';
+    stopRespawnHoverAudio();
+  }
+
+  function startMenuHover() {
+    if (menuHoverActive || returnPlaying || noiseActive || choiceClosed || !termAsk.classList.contains('show')) return;
+    if (respawnHoverActive) stopRespawnHover();
+    menuHoverActive = true;
+    startMenuHoverAudio();
+  }
+
+  function stopMenuHover() {
+    menuHoverActive = false;
+    stopMenuHoverAudio();
+  }
+
+  function updateRespawnHeartbeat(nowMs) {
+    if (!respawnHoverActive) return;
+    const elapsed = Math.max(0, (nowMs - respawnHoverStart) / 1000);
+    const phase = (elapsed % HEARTBEAT_PERIOD) / HEARTBEAT_PERIOD;
+    const pulse = center => Math.max(0, 1 - Math.abs(phase - center) / 0.14);
+    const first = pulse(HEARTBEAT_PEAKS[0]);
+    const second = pulse(HEARTBEAT_PEAKS[1]);
+    const scale = 1 + first * 0.035 + second * 0.02;
+    const glow = first * 0.28 + second * 0.2;
+    btnYes.style.transform = `scale(${scale.toFixed(4)})`;
+    btnYes.style.boxShadow = `0 0 ${(18 * glow).toFixed(1)}px rgba(200,50,46,${glow.toFixed(3)})`;
+    if (!sfxCtx || sfxCtx.state !== 'running' || !respawnHoverAudio) return;
+    const minIndex = Math.floor(elapsed / HEARTBEAT_PERIOD) * 2;
+    if (respawnHoverNextBeat < minIndex) respawnHoverNextBeat = minIndex;
+    while (respawnHoverNextBeat < minIndex + 4) {
+      const beatTime = heartbeatBeatTime(respawnHoverNextBeat);
+      if (beatTime > elapsed + 0.15) break;
+      if (beatTime >= elapsed - 0.03) {
+        playRespawnHoverBeat(sfxCtx.currentTime + Math.max(0, beatTime - elapsed - 0.012), respawnHoverNextBeat % 2 === 0 ? 0.008 : 0.004);
+      }
+      respawnHoverNextBeat++;
+    }
   }
 
   /* ---------- scene data ---------- */
@@ -685,6 +827,82 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     wctx.fill();
   }
 
+  function termFramePoint(d, left, top, right, bottom, radius) {
+    const sx = right - left - radius * 2;
+    const sy = bottom - top - radius * 2;
+    const arc = Math.PI * radius / 2;
+    let v = d;
+    if (v <= sx) return { x: left + radius + v, y: top, nx: 0, ny: -1 };
+    v -= sx;
+    if (v <= arc) {
+      const a = -Math.PI / 2 + v / radius;
+      return { x: right - radius + Math.cos(a) * radius, y: top + radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+    }
+    v -= arc;
+    if (v <= sy) return { x: right, y: top + radius + v, nx: 1, ny: 0 };
+    v -= sy;
+    if (v <= arc) {
+      const a = v / radius;
+      return { x: right - radius + Math.cos(a) * radius, y: bottom - radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+    }
+    v -= arc;
+    if (v <= sx) return { x: right - radius - v, y: bottom, nx: 0, ny: 1 };
+    v -= sx;
+    if (v <= arc) {
+      const a = Math.PI / 2 + v / radius;
+      return { x: left + radius + Math.cos(a) * radius, y: bottom - radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+    }
+    v -= arc;
+    if (v <= sy) return { x: left, y: bottom - radius - v, nx: -1, ny: 0 };
+    v -= sy;
+    const a = Math.PI + v / radius;
+    return { x: left + radius + Math.cos(a) * radius, y: top + radius + Math.sin(a) * radius, nx: Math.cos(a), ny: Math.sin(a) };
+  }
+
+  function traceTermFrame(left, top, right, bottom, radius, time) {
+    const r = Math.max(1, Math.min(radius, (right - left) / 2, (bottom - top) / 2));
+    const perimeter = 2 * (right - left - 2 * r) + 2 * (bottom - top - 2 * r) + 2 * Math.PI * r;
+    const count = Math.max(64, Math.ceil(perimeter / 6));
+    termFrameCtx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const d = i / count * perimeter;
+      const p = termFramePoint(d, left, top, right, bottom, r);
+      const phase = d / perimeter * Math.PI * 2;
+      const wave = Math.sin(phase * 5 - time * 2.2) * 2.5 + Math.sin(phase * 9 + time * 1.1) * 1.2;
+      const x = p.x + p.nx * wave;
+      const y = p.y + p.ny * wave;
+      if (i === 0) termFrameCtx.moveTo(x, y); else termFrameCtx.lineTo(x, y);
+    }
+    termFrameCtx.closePath();
+  }
+
+  function drawTermFrame(nowSec) {
+    if (!termAsk.classList.contains('show')) return;
+    const bw = termAsk.offsetWidth || 560;
+    const bh = termAsk.offsetHeight || 96;
+    const padX = 28, padY = 24;
+    const ww = Math.ceil(bw + padX * 2);
+    const wh = Math.ceil(bh + padY * 2);
+    if (termFrameCanvas.width !== ww || termFrameCanvas.height !== wh) {
+      termFrameCanvas.width = ww;
+      termFrameCanvas.height = wh;
+      termFrameCanvas.style.width = `${ww}px`;
+      termFrameCanvas.style.height = `${wh}px`;
+    }
+    const c = termFrameCtx;
+    c.clearRect(0, 0, ww, wh);
+    const left = 16, top = 12, right = ww - 16, bottom = wh - 12;
+    traceTermFrame(left, top, right, bottom, 14, nowSec);
+    c.fillStyle = 'rgba(175,190,190,.28)';
+    c.shadowColor = 'rgba(0,0,0,.55)';
+    c.shadowBlur = 18;
+    c.fill();
+    c.shadowBlur = 0;
+    traceTermFrame(left + 3, top + 3, right - 3, bottom - 3, 12, nowSec);
+    c.fillStyle = '#020303';
+    c.fill();
+  }
+
   /* ---------- ooze ---------- */
   function drawOoze(elapsedSec, activeRatio) {
     if (oozeCanvas.width !== 560) oozeCanvas.width = 560;
@@ -731,6 +949,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     lastTitleCount = -1;
     lastCapCount = -1;
     stopHum();
+    stopRespawnHover();
+    stopMenuHover();
     lastBeatBucket = -1;
     beatEnv = 0;
     nextGlitchAt = 5.6;
@@ -944,6 +1164,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     } else if (returnPlaying || noiseActive) {
       termAsk.classList.remove('show');
     }
+    drawTermFrame(nowMs * 0.001);
+    updateRespawnHeartbeat(nowMs);
 
     if (returnPlaying && s >= T_FADE + 0.4 && !respawnSent) {
       respawnSent = true;
@@ -1020,12 +1242,16 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
   function startRespawn() {
     if (returnPlaying || noiseActive || choiceClosed) return;
+    stopRespawnHover();
+    stopMenuHover();
     noiseActive = true;
     termAsk.classList.remove('show');
     playNoiseTransition(() => { noiseActive = false; resetRunToReturn(); });
   }
 
   function closeTerminal() {
+    stopRespawnHover();
+    stopMenuHover();
     if (window.webgui && typeof window.webgui.closeGui === 'function') {
       window.webgui.closeGui();
       return;
@@ -1041,7 +1267,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   btnYes.addEventListener('click', startRespawn);
+  btnYes.addEventListener('pointerenter', startRespawnHover);
+  btnYes.addEventListener('pointerleave', stopRespawnHover);
   btnNo.addEventListener('click', closeTerminal);
+  btnNo.addEventListener('pointerenter', startMenuHover);
+  btnNo.addEventListener('pointerleave', stopMenuHover);
   window.addEventListener('keydown', e => {
     if (choiceClosed || !termAsk.classList.contains('show')) return;
     const k = e.key.toLowerCase();
