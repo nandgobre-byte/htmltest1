@@ -223,7 +223,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 </div>
 
 <canvas id="noiseTrans"></canvas>
-<audio id="bgMusic" preload="auto"></audio>
+<audio id="bgMusic" preload="auto" autoplay></audio>
 <div id="whitePeak"></div>
 
 <div id="termAsk" role="dialog" aria-label="Выбор после смерти">
@@ -276,8 +276,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const GLITCH_CHARS = '§#%&@*/\\|=+<>';
 
   if (MUSIC_SRC) {
-    bgMusic.src = MUSIC_SRC;
+    bgMusic.autoplay = true;
     bgMusic.loop = false;
+    bgMusic.addEventListener('canplay', () => {
+      if (bgMusic.paused) bgMusic.play().catch(() => {});
+    });
+    bgMusic.src = MUSIC_SRC;
   }
 
   /* ---------- helpers ---------- */
