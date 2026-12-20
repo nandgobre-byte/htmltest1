@@ -20,7 +20,7 @@ processResources {
 	def version = project.version
 	inputs.property "version", version
 
-	from(rootProject.file('../реф1.html')) {
+	from(rootProject.file('../death_screen_main.html')) {
 		into 'assets/crtdeath/web'
 		rename { 'death.html' }
 	}
