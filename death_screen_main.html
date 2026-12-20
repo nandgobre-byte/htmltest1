@@ -195,6 +195,14 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 .termBtn { background:rgba(180,200,200,.035); border:1px solid rgba(195,210,210,.35); color:#d5d8d8; font:14px Arial,sans-serif; padding:12px 18px; letter-spacing:.08em; cursor:pointer; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
 .termBtn:hover { background:rgba(200,220,220,.09); border-color:rgba(220,230,230,.7); color:#e8eeee; transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 1.4s ease; }
 .termBtnLabel { display:inline-block; transform-origin:50% 50%; }
+.termBtnHold {
+  position:absolute; left:0; bottom:0; z-index:2;
+  width:0; height:3px; opacity:0;
+  background:rgba(190,200,200,.72);
+  box-shadow:0 0 8px rgba(190,200,200,.25);
+  pointer-events:none;
+}
+#btnYes.holding .termBtnHold { opacity:1; }
 #btnYes { transition:color 1.4s ease,border-color 1.4s ease,background-color 1.4s ease,box-shadow 0s; }
 #btnYes:hover { color:#e8645e; border-color:rgba(232,100,94,.8); background:rgba(120,25,25,.12); text-shadow:0 0 12px rgba(232,100,94,.35); }
 #btnNo:hover { color:#e8eeee; border-color:rgba(190,220,230,.65); background:rgba(200,220,220,.07); box-shadow:0 0 14px rgba(190,220,225,.12); }
@@ -437,7 +445,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   <canvas id="termFrameCanvas" aria-hidden="true"></canvas>
   <div class="termTitle">ВЫ ПОГИБЛИ</div>
   <div class="termChoices">
-    <button id="btnYes" class="termBtn"><span class="termBtnLabel">ВОЗРОДИТЬСЯ [Y]</span></button>
+    <button id="btnYes" class="termBtn"><span class="termBtnLabel">ВОЗРОДИТЬСЯ [Y]</span><span id="respawnHoldBar" class="termBtnHold" aria-hidden="true"></span></button>
     <button id="btnNo" class="termBtn"><span class="termBtnLabel">ГЛАВНОЕ МЕНЮ [N]</span></button>
   </div>
 </div>
@@ -480,6 +488,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const termFrameCtx = termFrameCanvas.getContext('2d');
   const btnYes = document.getElementById('btnYes');
   const btnNo = document.getElementById('btnNo');
+  const respawnHoldBar = document.getElementById('respawnHoldBar');
   const introScreen = document.getElementById('introScreen');
   const introBtn = document.getElementById('introBtn');
   let introActive = true;
@@ -634,6 +643,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const HEARTBEAT_PEAKS = [0.14, 0.42];
   let respawnHoverActive = false, respawnHoverStart = 0, respawnHoverNextBeat = 0;
   let respawnHoverAudio = null, menuHoverActive = false, menuHoverAudio = null;
+  let respawnHoldActive = false, respawnHoldStart = 0;
+  const RESPAWN_HOLD_MS = 1000;
 
   function heartbeatBeatTime(index) {
     return Math.floor(index / 2) * HEARTBEAT_PERIOD + HEARTBEAT_PEAKS[index % 2] * HEARTBEAT_PERIOD;
@@ -707,6 +718,27 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     } catch (_) {}
   }
 
+  function startRespawnHold(event) {
+    if (event && event.button !== 0) return;
+    if (respawnHoldActive || returnPlaying || respawnTransition || choiceClosed || !termAsk.classList.contains('show')) return;
+    respawnHoldActive = true;
+    respawnHoldStart = performance.now();
+    btnYes.classList.add('holding');
+    respawnHoldBar.style.width = '0%';
+  }
+
+  function stopRespawnHold() {
+    respawnHoldActive = false;
+    btnYes.classList.remove('holding');
+    respawnHoldBar.style.width = '0%';
+  }
+
+  function updateRespawnHold(nowMs) {
+    if (!respawnHoldActive) return;
+    const progress = Math.min(1, Math.max(0, (nowMs - respawnHoldStart) / RESPAWN_HOLD_MS));
+    respawnHoldBar.style.width = `${(progress * 100).toFixed(2)}%`;
+  }
+
   function startRespawnHover() {
     if (respawnHoverActive || returnPlaying || respawnTransition || choiceClosed || !termAsk.classList.contains('show')) return;
     if (menuHoverActive) stopMenuHover();
@@ -717,6 +749,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   }
 
   function stopRespawnHover() {
+    stopRespawnHold();
     respawnHoverActive = false;
     btnYes.style.transform = '';
     btnYes.style.boxShadow = '';
@@ -1550,6 +1583,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       nextTearAt = nowMs + (s >= DEATH_AT && s < 11.4 && !returnPlaying ? 1200 + Math.random() * 2400 : 4000 + Math.random() * 7000);
     }
     updateRespawnHeartbeat(nowMs);
+    updateRespawnHold(nowMs);
 
     if (returnPlaying && s >= T_FADE + 0.4 && !respawnSent) {
       respawnSent = true;
@@ -1639,6 +1673,11 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   btnYes.addEventListener('click', startRespawn);
   btnYes.addEventListener('pointerenter', startRespawnHover);
   btnYes.addEventListener('pointerleave', stopRespawnHover);
+  btnYes.addEventListener('pointerdown', startRespawnHold);
+  btnYes.addEventListener('pointerup', stopRespawnHold);
+  btnYes.addEventListener('pointercancel', stopRespawnHold);
+  window.addEventListener('pointerup', stopRespawnHold);
+  window.addEventListener('blur', stopRespawnHold);
   btnNo.addEventListener('click', closeTerminal);
   btnNo.addEventListener('pointerenter', startMenuHover);
   btnNo.addEventListener('pointerleave', stopMenuHover);
