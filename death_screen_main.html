@@ -112,6 +112,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   -webkit-text-fill-color:#e8645e;
   background:none;
   filter:
+    blur(0)
     drop-shadow(0 0 20px rgba(200,50,46,.4))
     drop-shadow(0 0 55px rgba(170,40,36,.22))
     drop-shadow(2.5px 0 0 rgba(255,80,80,.28))
@@ -137,7 +138,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   color:#b3b9b9;
   -webkit-text-fill-color:#b3b9b9;
   background:none;
-  filter:drop-shadow(0 0 8px rgba(170,175,175,.12));
+  filter:
+    blur(0)
+    drop-shadow(0 0 8px rgba(170,175,175,.12))
+    drop-shadow(0 0 0 rgba(170,175,175,0))
+    drop-shadow(0 0 0 rgba(170,175,175,0))
+    drop-shadow(0 0 0 rgba(170,175,175,0));
 }
 #bandTitle.gray {
   color:#a8aeae;
@@ -150,7 +156,12 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   color:#7d8383;
   -webkit-text-fill-color:#7d8383;
   background:none;
-  filter:none;
+  filter:
+    blur(0)
+    drop-shadow(0 0 8px rgba(170,175,175,.12))
+    drop-shadow(0 0 0 rgba(170,175,175,0))
+    drop-shadow(0 0 0 rgba(170,175,175,0))
+    drop-shadow(0 0 0 rgba(170,175,175,0));
 }
 #bandTitle.absorbed { opacity:0; }
 
@@ -305,7 +316,13 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 #bandTitle.gray { --echo:0; }
 /* на этапе «замерла» пульс не обрывается, а замирает на текущем кадре */
 #bandTitle.still { animation:deathPulse 2.55s ease-in-out infinite paused; transform:none; }
-#bandTitle.dissolve { opacity:0; filter:blur(10px); color:#020303; -webkit-text-fill-color:#020303;
+#bandTitle.dissolve { opacity:0; color:#020303; -webkit-text-fill-color:#020303;
+  filter:
+    blur(10px)
+    drop-shadow(0 0 8px rgba(170,175,175,.12))
+    drop-shadow(0 0 0 rgba(170,175,175,0))
+    drop-shadow(0 0 0 rgba(170,175,175,0))
+    drop-shadow(0 0 0 rgba(170,175,175,0));
   transition:opacity 2.62s ease-in-out, filter 2.62s ease-in-out, color 2.62s ease-in-out, -webkit-text-fill-color 2.62s ease-in-out; }
 
 /* меню выбора */
