@@ -505,9 +505,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   if (MUSIC_SRC) {
     bgMusic.autoplay = false;
     bgMusic.loop = false;
-    bgMusic.addEventListener('canplay', () => {
-      if (!introActive && bgMusic.paused) bgMusic.play().catch(() => {});
-    });
     bgMusic.src = MUSIC_SRC;
   }
 
@@ -1312,7 +1309,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 
   function resetState() {
     resetMenuEasterEgg();
-    musicPlayedThisRun = false;
     firstBeatDone = false;
     deathHitDone = false; hitEnv = 0; deathK = 0; lightK = 0; ecgBeats.length = 0;
     lastBandCapCount = -1;
@@ -1562,18 +1558,26 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       } else if (window.webgui && typeof window.webgui.postToGame === 'function') {
         window.webgui.postToGame({ channel: 'respawn' });
       } else {
-        startRun();
+        startRun(true);
       }
     }
 
     rafId = requestAnimationFrame(frame);
   }
 
-  function startRun() {
+  function startRun(restartMusic = false) {
+    const firstRun = runStartMs === null;
     resetState();
     bootFx();
     runStartMs = performance.now();
     lastNowMs = null;
+    if (firstRun || restartMusic) {
+      musicPlayedThisRun = false;
+      if (MUSIC_SRC) {
+        bgMusic.pause();
+        bgMusic.currentTime = 0;
+      }
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) {
       sfxCtx = sfxCtx || new AC();
@@ -1581,7 +1585,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     }
     if (MUSIC_SRC && !musicPlayedThisRun) {
       musicPlayedThisRun = true;
-      try { bgMusic.pause(); bgMusic.currentTime = 0; bgMusic.volume = 0.85; bgMusic.play().catch(() => {}); } catch (_) {}
+      try { bgMusic.volume = 0.85; bgMusic.play().catch(() => {}); } catch (_) {}
     }
   }
 
@@ -1649,7 +1653,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (!AC) return;
     sfxCtx = sfxCtx || new AC();
     if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
-    if (!introActive && MUSIC_SRC && bgMusic.paused) bgMusic.play().catch(() => {});
+    if (!introActive && MUSIC_SRC && bgMusic.paused && !bgMusic.ended) bgMusic.play().catch(() => {});
     window.removeEventListener('pointerdown', unlockAudio);
     window.removeEventListener('keydown', unlockAudio);
   }

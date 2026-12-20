@@ -18,6 +18,10 @@
 		{
 			"config": "crtdeath.client.mixins.json",
 			"environment": "client"
+		},
+		{
+			"config": "crtdeath.autoplay.mixins.json",
+			"environment": "client"
 		}
 	],
 	"depends": {
