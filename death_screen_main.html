@@ -499,6 +499,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let hitEnv = 0, deathK = 0, lightK = 0, deathHitDone = false;
   const ecgBeats = [];
+  let nextEcgBeatAt = DEATH_AT + 0.88;
   let abOn = false, lastAb = 0, nextTearAt = 0;
   const aberR = document.getElementById('aberR'), aberB = document.getElementById('aberB');
   const tearEl = document.getElementById('tear');
@@ -650,8 +651,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   const HEARTBEAT_PEAKS = [0.14, 0.42];
   let respawnHoverActive = false, respawnHoverStart = 0, respawnHoverNextBeat = 0;
   let respawnHoverAudio = null, menuHoverActive = false, menuHoverAudio = null;
-  let respawnHoldActive = false, respawnHoldStart = 0;
+  let respawnHoldActive = false, respawnHoldStart = 0, respawnHoldVisible = false;
   let respawnHoldCompleted = false;
+  const RESPAWN_HOLD_DELAY_MS = 150;
   const RESPAWN_HOLD_MS = 1000;
 
   function heartbeatBeatTime(index) {
@@ -731,20 +733,27 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (respawnHoldActive || returnPlaying || respawnTransition || choiceClosed || !termAsk.classList.contains('show')) return;
     respawnHoldActive = true;
     respawnHoldCompleted = false;
+    respawnHoldVisible = false;
     respawnHoldStart = performance.now();
-    btnYes.classList.add('holding');
     respawnHoldBar.style.width = '0%';
   }
 
   function stopRespawnHold() {
     respawnHoldActive = false;
+    respawnHoldVisible = false;
     btnYes.classList.remove('holding');
     respawnHoldBar.style.width = '0%';
   }
 
   function updateRespawnHold(nowMs) {
     if (!respawnHoldActive) return;
-    const progress = Math.min(1, Math.max(0, (nowMs - respawnHoldStart) / RESPAWN_HOLD_MS));
+    const elapsed = nowMs - respawnHoldStart;
+    if (elapsed < RESPAWN_HOLD_DELAY_MS) return;
+    if (!respawnHoldVisible) {
+      respawnHoldVisible = true;
+      btnYes.classList.add('holding');
+    }
+    const progress = Math.min(1, Math.max(0, (elapsed - RESPAWN_HOLD_DELAY_MS) / RESPAWN_HOLD_MS));
     respawnHoldBar.style.width = `${(progress * 100).toFixed(2)}%`;
     if (progress >= 1 && !respawnHoldCompleted) {
       respawnHoldCompleted = true;
@@ -1208,6 +1217,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   function triggerDeathHit() {
     hitEnv = 1;
     ecgBeats.push({ t: DEATH_AT, a: 1.3 });
+    nextEcgBeatAt = DEATH_AT + 0.88;
     if (bandTitleText) {
       bandTitleText.classList.remove('slam'); void bandTitleText.offsetWidth; bandTitleText.classList.add('slam');
       setTimeout(() => bandTitleText.classList.remove('slam'), 700);
@@ -1229,17 +1239,29 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const g = (x, m, w) => Math.exp(-(((x - m) / w) ** 2));
     return -0.12 * g(dt, -0.05, 0.016) + 1.0 * g(dt, 0, 0.011) - 0.28 * g(dt, 0.04, 0.013) + 0.2 * g(dt, 0.2, 0.05);
   }
+  function updateEcgBeats(s) {
+    if (returnPlaying) return;
+    while (nextEcgBeatAt < 8.8 && s >= nextEcgBeatAt) {
+      ecgBeats.push({ t: nextEcgBeatAt, a: nextEcgBeatAt < 6.4 ? 1 : 0.4 });
+      nextEcgBeatAt += 0.88;
+    }
+  }
   function ecgAt(tt) {
     let v = 0;
+    if (tt < DEATH_AT) {
+      const period = 0.88;
+      const d = ((tt - DEATH_AT + period * 0.5) % period + period) % period - period * 0.5;
+      v += 0.65 * ecgShape(d);
+    }
     for (const b of ecgBeats) { const d = tt - b.t; if (d > -0.12 && d < 0.55) v += b.a * ecgShape(d); }
     return v;
   }
   function drawEcg(s, padX, pad, bw, bh, topY, botY) {
-    if (returnPlaying || s < DEATH_AT - 0.1) return;
+    if (returnPlaying || s < 1.8) return;
     while (ecgBeats.length && ecgBeats[0].t < s - 14) ecgBeats.shift();
     const y0 = pad + bh * 0.8, A = bh * 0.085, speed = 170;
     const headX = padX + bw * 0.88, x1 = padX + 40;
-    const alpha = Math.min(1, (s - (DEATH_AT - 0.1)) / 0.6);
+    const alpha = Math.min(1, Math.max(0, (s - 1.8) / 0.6));
     wctx.save();
     wctx.beginPath(); /* линия не выходит за волны полосы */
     wctx.moveTo(padX, topY(padX) + 10);
@@ -1447,6 +1469,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     musicPlayedThisRun = false;
     firstBeatDone = false;
     deathHitDone = false; hitEnv = 0; deathK = 0; lightK = 0; ecgBeats.length = 0;
+    nextEcgBeatAt = DEATH_AT + 0.88;
     lastBandCapCount = -1;
     lastTitleCount = -1;
     lastCapCount = -1;
@@ -1539,6 +1562,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     const bandScaleY = s >= T_BAND_EXIT ? Math.max(0.001, 1 - easeIn(exitT)) : 1;
     deathBand.style.width = `${Math.round(window.innerWidth * (s >= T_BAND_EXIT ? 1 : easedOpen))}px`;
     deathBand.style.transform = `translateY(-50%) scaleY(${bandScaleY.toFixed(4)})`;
+    updateEcgBeats(s);
     drawBandWaves(s, bandRatio, beatEnv);
 
     if (s >= DEATH_AT && s < T_BAND_EXIT) {
@@ -1622,7 +1646,6 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
       lastBeatBucket = bucket;
       playBeat(s < 6.4 ? 0.22 : s < 8.8 ? 0.09 : 0.16);
       beatEnv = beatStrength;
-      ecgBeats.push({ t: s, a: beatStrength });
     }
     /* первый удар — выход полосы */
     if (!firstBeatDone && s >= 1.8) {
