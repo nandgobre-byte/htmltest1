@@ -1,0 +1,11 @@
+{
+	"required": false,
+	"package": "com.nandgobre.crtdeath.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"BrowserBootAutoplayMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}
