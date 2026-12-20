@@ -115,8 +115,8 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
 }
 #bandText.visible { opacity:1; transform:translateY(0); }
 
-#titleWrap { position:relative; display:inline-block; padding:10px 28px; z-index:2; }
-#titleWrap.gone { display:none; }
+#titleWrap { position:relative; display:inline-block; padding:10px 28px; z-index:2; transition:opacity 1.2s ease; }
+#titleWrap.gone { opacity:0; }
 
 #bandTitle {
   position:relative; z-index:1; display:inline-block;
@@ -162,9 +162,9 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
   -webkit-background-clip:text; background-clip:text;
   filter:drop-shadow(none);
 }
-#bandTitle.absorbed { display:none; }
+#bandTitle.absorbed { opacity:0; }
 
-#oozeCanvas { position:absolute; inset:-18px -28px; width:calc(100% + 56px); height:calc(100% + 36px); z-index:4; pointer-events:none; }
+#oozeCanvas { position:absolute; inset:-18px -28px; width:calc(100% + 56px); height:calc(100% + 36px); z-index:4; pointer-events:none; transition:opacity 1s ease; }
 @keyframes deathPulse {
   0%,100% { transform:scale(1); }
   14% { transform:scale(1.13); }
@@ -535,7 +535,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     if (activeRatio >= 1) {
       bandTitle.classList.add('absorbed');
       titleWrap.classList.add('gone');
-      octx.clearRect(0, 0, ow, oh);
+      oozeCanvas.style.opacity = '0';
     }
   }
 
@@ -568,6 +568,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     againBtn.classList.remove('show');
     wctx.clearRect(0, 0, bandWavesCanvas.width, bandWavesCanvas.height);
     octx.clearRect(0, 0, oozeCanvas.width, oozeCanvas.height);
+    oozeCanvas.style.opacity = '1';
   }
 
   function frame(nowMs) {
@@ -610,7 +611,7 @@ button:hover { border-color:rgba(220,230,230,.7); background:rgba(200,220,220,.0
     } else if (s >= 11.4) {
       bandTitle.classList.add('absorbed');
       titleWrap.classList.add('gone');
-      octx.clearRect(0, 0, oozeCanvas.width, oozeCanvas.height);
+      oozeCanvas.style.opacity = '0';
     }
 
     /* глитчи надписи */
