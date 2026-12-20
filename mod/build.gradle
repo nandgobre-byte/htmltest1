@@ -20,10 +20,11 @@ processResources {
 	def version = project.version
 	inputs.property "version", version
 
-	from(rootProject.file('../death_screen_main.html')) {
-		into 'assets/crtdeath/web'
-		rename { 'death.html' }
+	def deathPage = file('src/main/resources/assets/crtdeath/web/death.html')
+	if (!deathPage.isFile()) {
+		throw new GradleException("Missing death page resource: ${deathPage}")
 	}
+	inputs.file deathPage
 
 	filesMatching("fabric.mod.json") {
 		expand "version": version
